@@ -12,6 +12,7 @@ import { CronJobIndicator } from '@/renderer/pages/cron';
 import { resolveConversationLeadingMark } from '@/renderer/pages/conversation/utils/conversationAssistantIdentity';
 import { cleanupSiderTooltips, getSiderTooltipProps } from '@/renderer/utils/ui/siderTooltip';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
+import { useDropdownFocus } from '@/renderer/hooks/useDropdownFocus';
 import { Checkbox, Dropdown, Menu, Spin, Tooltip } from '@arco-design/web-react';
 import {
   Attention,
@@ -71,6 +72,9 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
     isManualUnread,
     getJobStatus,
   } = props;
+  const { triggerRef, popupRef, popupId, onPopupKeyDown } = useDropdownFocus(menuVisible, (visible) =>
+    onMenuVisibleChange(conversation.id, visible)
+  );
   const { t } = useTranslation();
   const { info: assistantInfo } = usePresetAssistantInfo(conversation);
   const isPinned = isConversationPinned(conversation);
@@ -286,7 +290,11 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
               droplist={
                 <Menu
                   className='conversation-row-menu'
-                  onClickMenuItem={(key) => {
+                  ref={popupRef}
+                  id={popupId}
+                  onKeyDown={onPopupKeyDown}
+                  onClickMenuItem={(key, event) => {
+                    event?.stopPropagation();
                     if (key === 'pin') {
                       onTogglePin(conversation);
                       return;
@@ -407,10 +415,14 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
               popupVisible={menuVisible}
               onVisibleChange={(visible) => onMenuVisibleChange(conversation.id, visible)}
               getPopupContainer={() => document.body}
-              unmountOnExit={false}
+              unmountOnExit
             >
               <span
+                ref={triggerRef}
                 data-testid={`conversation-row-menu-${conversation.id}`}
+                aria-haspopup='menu'
+                aria-expanded={menuVisible}
+                aria-controls={menuVisible ? popupId : undefined}
                 role='button'
                 tabIndex={0}
                 aria-label={t('common.more')}
@@ -418,7 +430,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
                   'flex-center cursor-pointer transition-colors text-t-secondary hover:text-t-primary size-20px rd-4px sider-action-btn',
                   {
                     flex: isMobile || menuVisible,
-                    'hidden group-hover:flex': !isMobile && !menuVisible,
+                    'hidden group-hover:flex sidebar-keyboard-action': !isMobile && !menuVisible,
                     // P3: 20px chip → 36px hit box, gated on the same isMobile
                     // flag that force-shows the chip (see styles/layout.css).
                     'sider-touch-hit': isMobile,

@@ -16,7 +16,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Button, Dropdown, Empty, Input, Menu, Message, Modal, Tooltip } from '@arco-design/web-react';
 import { FolderClose, FolderOpen, FolderPlus, MoreOne, Plus, Right } from '@icon-park/react';
 import classNames from 'classnames';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -79,6 +79,20 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
 
   const [folderModal, setFolderModal] = useState<FolderModalState | null>(null);
   const [folderSaving, setFolderSaving] = useState(false);
+  const folderActionTrigger = useRef<HTMLElement | null>(null);
+  const restoreFolderActionFocus = useCallback(() => {
+    const trigger = folderActionTrigger.current;
+    if (!trigger?.isConnected) return;
+    // Closing a modal leaves the hover-only chip display:none. Focus its row
+    // first to activate focus-within before returning to the chip itself.
+    trigger.closest<HTMLElement>('[data-testid^="conversation-folder-row-"]')?.focus({ preventScroll: true });
+    trigger.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (folderModal !== null) return;
+    const frame = requestAnimationFrame(restoreFolderActionFocus);
+    return () => cancelAnimationFrame(frame);
+  }, [folderModal, restoreFolderActionFocus]);
   const [moveTarget, setMoveTarget] = useState<TChatConversation | null>(null);
   const [draggedConversation, setDraggedConversation] = useState<TChatConversation | null>(null);
 
@@ -390,10 +404,14 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
   // ---- Folder actions -------------------------------------------------------
 
   const handleOpenCreateFolder = useCallback((workspace: string) => {
+    folderActionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setFolderModal({ mode: 'create', workspace, name: '' });
   }, []);
 
   const handleOpenRenameFolder = useCallback((folder: ResolvedConversationFolder) => {
+    folderActionTrigger.current = document.querySelector<HTMLElement>(
+      `[data-testid="conversation-folder-row-${folder.group_id}"] [aria-haspopup="menu"]`
+    );
     setFolderModal({ mode: 'rename', workspace: folder.workspace, groupId: folder.group_id, name: folder.name });
   }, []);
 
@@ -407,6 +425,11 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
         }),
         okText: t('common.delete'),
         cancelText: t('common.cancel'),
+        afterClose: () => {
+          const row = document.querySelector<HTMLElement>(`[data-testid="conversation-folder-row-${folder.group_id}"]`);
+          row?.focus({ preventScroll: true });
+          row?.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus({ preventScroll: true });
+        },
         okButtonProps: { status: 'danger' },
         onOk: async () => {
           const ok = await deleteFolder(folder.group_id);

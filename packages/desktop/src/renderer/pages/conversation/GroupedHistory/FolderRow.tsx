@@ -8,7 +8,8 @@ import { useDroppable } from '@dnd-kit/core';
 import { Dropdown, Menu } from '@arco-design/web-react';
 import { Delete, EditOne, FolderClose, FolderOpen, MoreOne } from '@icon-park/react';
 import classNames from 'classnames';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useDropdownFocus } from '@/renderer/hooks/useDropdownFocus';
 import { useTranslation } from 'react-i18next';
 
 import type { ResolvedConversationFolder } from './types';
@@ -46,6 +47,8 @@ const FolderRow: React.FC<FolderRowProps> = ({
   children,
 }) => {
   const { t } = useTranslation();
+  const [menuVisible, setMenuVisible] = useState(false);
+  const { triggerRef, popupRef, popupId, onPopupKeyDown } = useDropdownFocus(menuVisible, setMenuVisible);
   // Stable identity: an inline `data` object would make dnd-kit tear down and
   // re-register the droppable on every render (each `isOver` flip), which drops
   // the cached rect for a frame and can lose the drop exactly over long folders.
@@ -67,6 +70,9 @@ const FolderRow: React.FC<FolderRowProps> = ({
 
   const menu = (
     <Menu
+      ref={popupRef}
+      id={popupId}
+      onKeyDown={onPopupKeyDown}
       onClickMenuItem={(key, event) => {
         // Phase 3.12e P1: Arco portals the droplist to document.body, but React
         // synthetic events bubble through the COMPONENT tree — so a menu-item click
@@ -111,6 +117,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
         role='button'
         tabIndex={0}
         aria-label={folder.name}
+        aria-expanded={expanded}
         data-testid={`conversation-folder-row-${folder.group_id}`}
         className={classNames(
           'flex items-center gap-6px h-34px pe-8px cursor-pointer hover:bg-fill-3 rd-8px transition-colors min-w-0 group/folder',
@@ -142,21 +149,33 @@ const FolderRow: React.FC<FolderRowProps> = ({
           trigger='click'
           position='br'
           getPopupContainer={() => document.body}
-          unmountOnExit={false}
+          popupVisible={menuVisible}
+          onVisibleChange={setMenuVisible}
+          unmountOnExit
         >
           <span
+            ref={triggerRef}
             role='button'
             tabIndex={0}
+            aria-haspopup='menu'
+            aria-expanded={menuVisible}
+            aria-controls={menuVisible ? popupId : undefined}
             aria-label={t('conversation.history.folderActions')}
             className={classNames(
               'flex-center size-18px cursor-pointer transition-colors text-t-secondary hover:text-t-primary rd-4px sider-action-btn',
-              isMobile ? 'flex' : 'hidden group-hover/folder:flex',
+              isMobile || menuVisible ? 'flex' : 'hidden group-hover/folder:flex sidebar-keyboard-action',
               // P3: 18px chip → 36px hit box, gated on the same isMobile flag
               // that force-shows the chip (see styles/layout.css).
               isMobile && 'sider-touch-hit sider-touch-hit--folder'
             )}
             onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setMenuVisible(true);
+              }
+            }}
           >
             <MoreOne theme='outline' size={13} fill='currentColor' className='block leading-none' />
           </span>

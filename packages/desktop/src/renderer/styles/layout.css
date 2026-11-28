@@ -22,6 +22,19 @@
   background-color: var(--bg-6);
 }
 
+/* P6: explicit focus-within rules avoid reliance on named Uno group variants.
+   Direct children only: focusing a member chat must not reveal its folder menu. */
+[data-testid^='conversation-folder-row-']:focus-within > .sidebar-keyboard-action,
+.conversation-item:focus-within .sidebar-keyboard-action {
+  display: flex;
+}
+[data-testid^='conversation-folder-row-']:focus-visible,
+.conversation-item:focus-visible,
+.sider-action-btn:focus-visible {
+  outline: 2px solid rgb(var(--primary-6));
+  outline-offset: -2px;
+}
+
 /* P3 (3.12e): 36px touch targets for the sidebar icon actions.
    The folder `⋮` (18px), the conversation `⋮` (20px) and the project `+`/`⋮`
    (20px each) are all below the ≥36px guidance this phase set for touch, and
