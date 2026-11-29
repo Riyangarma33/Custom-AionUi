@@ -5,8 +5,8 @@
  */
 
 import { useDroppable } from '@dnd-kit/core';
-import { Dropdown, Menu } from '@arco-design/web-react';
-import { Delete, EditOne, FolderClose, FolderOpen, MoreOne } from '@icon-park/react';
+import { Dropdown, Menu, Tooltip } from '@arco-design/web-react';
+import { Delete, EditOne, FolderClose, FolderOpen, MoreOne, Plus } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useMemo, useState } from 'react';
 import { useDropdownFocus } from '@/renderer/hooks/useDropdownFocus';
@@ -23,6 +23,7 @@ type FolderRowProps = {
   siderCollapsed: boolean;
   isMobile: boolean;
   onToggle: () => void;
+  onNewConversation: () => void;
   onRename: (folder: ResolvedConversationFolder) => void;
   onDelete: (folder: ResolvedConversationFolder) => void;
   children?: React.ReactNode;
@@ -42,6 +43,7 @@ const FolderRow: React.FC<FolderRowProps> = ({
   siderCollapsed,
   isMobile,
   onToggle,
+  onNewConversation,
   onRename,
   onDelete,
   children,
@@ -141,9 +143,34 @@ const FolderRow: React.FC<FolderRowProps> = ({
         <span className='flex-1 min-w-0 truncate text-13px text-t-secondary' title={folder.name}>
           {folder.name}
         </span>
-        <span className='shrink-0 text-11px leading-none text-t-tertiary tabular-nums'>
+        <span className='shrink-0 text-12px leading-none text-t-secondary tabular-nums'>
           {folder.conversations.length}
         </span>
+        <Tooltip content={t('conversation.history.newConversationInFolder')} position='top'>
+          <span
+            role='button'
+            tabIndex={0}
+            aria-label={t('conversation.history.newConversationInFolder')}
+            className={classNames(
+              'flex-center size-20px shrink-0 cursor-pointer transition-colors text-t-secondary hover:text-t-primary rd-4px sider-action-btn sidebar-keyboard-action',
+              isMobile ? 'flex' : 'hidden group-hover/folder:flex',
+              isMobile && 'sider-touch-hit sider-touch-hit--pair-start'
+            )}
+            onClick={(event) => {
+              event.stopPropagation();
+              onNewConversation();
+            }}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onNewConversation();
+              }
+            }}
+          >
+            <Plus theme='outline' size={14} fill='currentColor' className='block leading-none' />
+          </span>
+        </Tooltip>
         <Dropdown
           droplist={menu}
           trigger='click'
@@ -162,11 +189,10 @@ const FolderRow: React.FC<FolderRowProps> = ({
             aria-controls={menuVisible ? popupId : undefined}
             aria-label={t('conversation.history.folderActions')}
             className={classNames(
-              'flex-center size-18px cursor-pointer transition-colors text-t-secondary hover:text-t-primary rd-4px sider-action-btn',
+              'flex-center size-20px shrink-0 cursor-pointer transition-colors text-t-secondary hover:text-t-primary rd-4px sider-action-btn',
               isMobile || menuVisible ? 'flex' : 'hidden group-hover/folder:flex sidebar-keyboard-action',
-              // P3: 18px chip → 36px hit box, gated on the same isMobile flag
-              // that force-shows the chip (see styles/layout.css).
-              isMobile && 'sider-touch-hit sider-touch-hit--folder'
+              // P7: match the project pair's 20px chips / grow-away hit boxes.
+              isMobile && 'sider-touch-hit sider-touch-hit--pair-end'
             )}
             onClick={(event) => event.stopPropagation()}
             onKeyDown={(event) => {

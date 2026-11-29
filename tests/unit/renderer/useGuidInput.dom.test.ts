@@ -9,6 +9,7 @@
  */
 
 import { act, renderHook } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useGuidInput } from '@/renderer/pages/guid/hooks/useGuidInput';
@@ -20,6 +21,45 @@ vi.mock('@/renderer/hooks/file/useDragUpload', () => ({
 vi.mock('@/renderer/hooks/file/usePasteService', () => ({
   usePasteService: () => ({ onPaste: vi.fn(), onFocus: vi.fn() }),
 }));
+
+describe('useGuidInput — workspace navigation is atomic before send', () => {
+  it('exposes the folder workspace on the first committed render, before passive effects', () => {
+    const committed: string[] = [];
+    renderHook(() => {
+      const input = useGuidInput({ locationState: { workspace: '/project-a', group_id: 'folder-a' } });
+      useLayoutEffect(() => {
+        committed.push(input.dir);
+      }, [input.dir]);
+      return input;
+    });
+    expect(committed[0]).toBe('/project-a');
+  });
+
+  it('applies same-page navigation before commit without resurrecting an explicit detach', () => {
+    const committed: string[] = [];
+    const first = { workspace: '/project-a', group_id: 'folder-a' };
+    const next = { workspace: '/project-b', group_id: 'folder-b' };
+    const { result, rerender } = renderHook(
+      ({ locationState }) => {
+        const input = useGuidInput({ locationState });
+        useLayoutEffect(() => {
+          committed.push(input.dir);
+        }, [locationState, input.dir]);
+        return input;
+      },
+      { initialProps: { locationState: first } }
+    );
+    act(() => result.current.setDir(''));
+    rerender({ locationState: first });
+    expect(result.current.dir).toBe('');
+    committed.length = 0;
+    rerender({ locationState: next });
+    expect(committed).toEqual(['/project-b']);
+    act(() => result.current.setDir('/user-selected'));
+    rerender({ locationState: next });
+    expect(result.current.dir).toBe('/user-selected');
+  });
+});
 
 describe('useGuidInput — ELECTRON-1K6', () => {
   it('handleFilesPasted preserves the selected workspace dir', () => {

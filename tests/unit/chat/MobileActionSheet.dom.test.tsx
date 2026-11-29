@@ -22,6 +22,56 @@ vi.mock('@icon-park/react', () => ({
 }));
 
 describe('MobileActionSheet', () => {
+  it('closes on Escape only while open and removes the listener on unmount', () => {
+    const onClose = vi.fn();
+    const { rerender, unmount } = render(<MobileActionSheet open onClose={onClose} entries={[]} />);
+    fireEvent.keyDown(document, { key: 'Enter' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(<MobileActionSheet open={false} onClose={onClose} entries={[]} />);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not close underneath a higher visible modal', () => {
+    const onClose = vi.fn();
+    render(<MobileActionSheet open onClose={onClose} entries={[]} />);
+    const modal = document.createElement('div');
+    modal.setAttribute('role', 'dialog');
+    modal.style.zIndex = '2000';
+    vi.spyOn(modal, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    document.body.appendChild(modal);
+    try {
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      modal.remove();
+    }
+  });
+
+  it('renders an optional trailing check without enabling the current entry', () => {
+    const onClick = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <MobileActionSheet
+        open
+        onClose={onClose}
+        entries={[{ key: 'current', label: 'Current folder', disabled: true, trailing: <span>✓</span>, onClick }]}
+      />
+    );
+    const entry = screen.getByTestId('mobile-action-sheet-current');
+    expect(entry).toHaveTextContent('✓');
+    expect(entry).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(entry);
+    fireEvent.keyDown(entry, { key: 'Enter' });
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('does not render when closed', () => {
     render(<MobileActionSheet open={false} onClose={vi.fn()} entries={[]} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

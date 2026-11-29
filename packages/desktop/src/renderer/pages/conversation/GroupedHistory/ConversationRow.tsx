@@ -16,6 +16,7 @@ import { useDropdownFocus } from '@/renderer/hooks/useDropdownFocus';
 import { Checkbox, Dropdown, Menu, Spin, Tooltip } from '@arco-design/web-react';
 import {
   Attention,
+  Check,
   EditOne,
   Export,
   FolderClose,
@@ -192,8 +193,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
           collapsed ? 'justify-center px-0' : 'justify-start gap-8px pe-16px',
           // Indent the row content while keeping the row background full-width:
           // 0 = flat list, 1 = under a project row, 2 = inside a conversation folder.
-          !collapsed &&
-            (indentLevel >= 2 ? 'ps-50px' : indentLevel === 1 || dimIcon ? 'ps-34px' : 'ps-10px'),
+          !collapsed && (indentLevel >= 2 ? 'ps-50px' : indentLevel === 1 || dimIcon ? 'ps-34px' : 'ps-10px'),
           {
             'hover:bg-fill-3': !batchMode && !selected,
             '!bg-fill-3': selected,
@@ -387,7 +387,10 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
                                 ) : (
                                   <FolderOpen theme='outline' size='14' className='shrink-0' />
                                 )}
-                                <span className='block max-w-180px truncate'>{target.label}</span>
+                                <span className='block flex-1 max-w-180px truncate'>{target.label}</span>
+                                {target.isCurrent && (
+                                  <Check theme='outline' size={14} className='shrink-0 ms-auto' aria-hidden='true' />
+                                )}
                               </div>
                             </Menu.Item>
                           ))}

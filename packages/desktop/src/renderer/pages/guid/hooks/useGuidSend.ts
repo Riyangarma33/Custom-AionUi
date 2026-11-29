@@ -24,6 +24,9 @@ export type GuidSendDeps = {
   files: ChatFileRef[];
   setFiles: React.Dispatch<React.SetStateAction<ChatFileRef[]>>;
   dir: string;
+  folderIntent?: { workspace: string; group_id: string };
+  /** Reject handlers from a page whose router navigation has not committed yet. */
+  isNavigationCurrent?: () => boolean;
   setDir: React.Dispatch<React.SetStateAction<string>>;
   setLoading: React.Dispatch<React.SetStateAction<boolean>>;
   loading: boolean;
@@ -73,6 +76,8 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     files,
     setFiles,
     dir,
+    folderIntent,
+    isNavigationCurrent,
     setDir,
     setLoading,
     loading,
@@ -100,12 +105,14 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
   const sendingRef = useRef(false);
 
   const handleSend = useCallback(async () => {
+    if (isNavigationCurrent?.() === false) return;
     if (!selectedAssistantId) {
       return;
     }
 
     const isCustomWorkspace = !!dir;
     const finalWorkspace = dir || '';
+    const groupId = folderIntent?.workspace === finalWorkspace ? folderIntent?.group_id : undefined;
 
     const assistantConversationId = selectedAssistantId;
     const assistantBackend = selectedAssistantBackend;
@@ -187,6 +194,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
           extra: {
             default_files: files.map(chatFileRefPath),
             workspace: finalWorkspace,
+            ...(groupId ? { group_id: groupId } : {}),
             custom_workspace: isCustomWorkspace,
             selected_mcp_server_ids: selectedUserMcpServerIdsToSend,
             selected_session_mcp_servers: selectedSessionMcpServersToSend,
@@ -209,6 +217,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
           ]);
         }
 
+        if (groupId) emitter.emit('conversation.folder.reveal', { groupId, workspace: finalWorkspace });
         emitter.emit('chat.history.refresh');
 
         // Empty input = "start chat": create the conversation but do not stash an
@@ -240,6 +249,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
         },
         extra: {
           workspace: finalWorkspace,
+          ...(groupId ? { group_id: groupId } : {}),
           custom_workspace: isCustomWorkspace,
           default_files: files.map(chatFileRefPath),
           selected_mcp_server_ids: selectedUserMcpServerIdsToSend,
@@ -263,6 +273,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
         ]);
       }
 
+      if (groupId) emitter.emit('conversation.folder.reveal', { groupId, workspace: finalWorkspace });
       emitter.emit('chat.history.refresh');
 
       // Empty input = "start chat": create the conversation but do not stash an
@@ -285,6 +296,8 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     input,
     files,
     dir,
+    folderIntent,
+    isNavigationCurrent,
     selectedAssistantId,
     selectedAssistantBackend,
     selectedMode,
@@ -304,7 +317,9 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
   ]);
 
   const sendMessageHandler = useCallback(() => {
-    if (loading || sendingRef.current) return;
+    // Check before loading/cleanup: an obsolete Guid page can remain interactive
+    // while HashRouter's transition commits. Do not submit or clear that draft.
+    if (isNavigationCurrent?.() === false || loading || sendingRef.current) return;
     sendingRef.current = true;
     setLoading(true);
     handleSend()
@@ -327,6 +342,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
       });
   }, [
     loading,
+    isNavigationCurrent,
     handleSend,
     setLoading,
     setInput,

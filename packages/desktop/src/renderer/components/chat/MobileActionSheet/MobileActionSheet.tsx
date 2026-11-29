@@ -31,6 +31,33 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({ open, onClose, ti
   // forces React to commit the off-screen frame before the rAF kicks in.
   const [visible, setVisible] = useState(false);
   const openRafRef = useRef<number | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const sheet = sheetRef.current;
+      if (!sheet) return;
+      const sheetZ = Number(getComputedStyle(sheet).zIndex);
+      // Do not dismiss the sheet underneath a higher, visible modal. Arco's
+      // z-index lives on its wrapper, not necessarily the role=dialog node.
+      const modalAbove = Array.from(
+        document.querySelectorAll<HTMLElement>('[role="dialog"], [aria-modal="true"]')
+      ).some((dialog) => {
+        if (dialog === sheet || sheet.contains(dialog) || !dialog.getClientRects().length) return false;
+        for (let node: HTMLElement | null = dialog; node && node !== document.body; node = node.parentElement) {
+          if (Number(getComputedStyle(node).zIndex) > sheetZ) return true;
+        }
+        return false;
+      });
+      if (modalAbove) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   // Mount / unmount lifecycle — drives DOM presence only.
   useEffect(() => {
@@ -132,6 +159,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({ open, onClose, ti
     <Fragment>
       <div className={`${styles.mask} ${visible ? styles.visible : ''}`} onClick={onClose} />
       <div
+        ref={sheetRef}
         className={`${styles.sheet} ${visible ? styles.visible : ''}`}
         role='dialog'
         aria-modal='true'
@@ -151,6 +179,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({ open, onClose, ti
                   <div
                     role='button'
                     tabIndex={entry.disabled ? -1 : 0}
+                    aria-disabled={entry.disabled || undefined}
                     className={`${styles.item} ${entry.disabled ? styles.disabled : ''}`}
                     onClick={() => handleEntryClick(entry)}
                     onKeyDown={(e) => {
@@ -170,6 +199,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({ open, onClose, ti
                       <div className={styles.label}>{entry.label}</div>
                       {entry.description && <div className={styles.desc}>{entry.description}</div>}
                     </div>
+                    {entry.trailing && <div className={styles.meta}>{entry.trailing}</div>}
                     {(entry.meta || entry.submenu) && (
                       <div className={styles.meta}>
                         {entry.meta && <span className={styles.metaText}>{entry.meta}</span>}

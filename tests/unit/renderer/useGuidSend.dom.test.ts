@@ -7,6 +7,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IMcpServer } from '@/common/config/storage';
+import { emitter } from '@/renderer/utils/emitter';
 import { useGuidSend, type GuidSendDeps } from '@/renderer/pages/guid/hooks/useGuidSend';
 
 const createConversationInvokeMock = vi.fn();
@@ -76,10 +77,66 @@ const createDeps = (): GuidSendDeps => ({
 
 describe('useGuidSend', () => {
   beforeEach(() => {
+    vi.mocked(emitter.emit).mockClear();
     createConversationInvokeMock.mockReset();
     createConversationInvokeMock.mockResolvedValue({ id: 'conv-1' });
     swrMutateMock.mockReset();
     swrMutateMock.mockResolvedValue(undefined);
+  });
+
+  it('rejects an obsolete navigation handler without creating or clearing the draft', async () => {
+    const deps = createDeps();
+    let current = true;
+    deps.isNavigationCurrent = () => current;
+    const { result } = renderHook(() => useGuidSend(deps));
+    // Browser history advances after render but before the next page commits.
+    current = false;
+    await act(async () => {
+      result.current.sendMessageHandler();
+      await result.current.handleSend();
+    });
+    expect(createConversationInvokeMock).not.toHaveBeenCalled();
+    expect(deps.setLoading).not.toHaveBeenCalled();
+    expect(deps.setInput).not.toHaveBeenCalled();
+    expect(deps.setDir).not.toHaveBeenCalled();
+    current = true;
+    await act(async () => {
+      await result.current.handleSend();
+    });
+    expect(createConversationInvokeMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe.each(['aionrs', 'claude'])('folder creation (%s)', (backend) => {
+    it.each([
+      ['/folder-workspace', true],
+      ['', false], // Detach before first send.
+      ['/different-workspace', false],
+    ] as const)('guards membership for resolved workspace %s', async (dir, belongs) => {
+      const deps = createDeps();
+      deps.selectedAssistantBackend = backend;
+      deps.selectedAssistantId = `bare:${backend}`;
+      deps.current_model = { provider_id: 'openai', model: 'test', use_model: 'test' } as never;
+      deps.folderIntent = { workspace: '/folder-workspace', group_id: 'folder-1' };
+      deps.dir = '/folder-workspace';
+      const { result, rerender } = renderHook(() => useGuidSend(deps));
+      deps.dir = dir;
+      rerender();
+      await act(async () => {
+        await result.current.handleSend();
+      });
+      const payload = createConversationInvokeMock.mock.calls[0][0];
+      expect(payload.extra.workspace).toBe(dir);
+      if (belongs) {
+        expect(payload.extra.group_id).toBe('folder-1');
+        expect(emitter.emit).toHaveBeenCalledWith('conversation.folder.reveal', {
+          groupId: 'folder-1',
+          workspace: '/folder-workspace',
+        });
+      } else {
+        expect(payload.extra).not.toHaveProperty('group_id');
+        expect(emitter.emit).not.toHaveBeenCalledWith('conversation.folder.reveal', expect.anything());
+      }
+    });
   });
 
   it('passes selected mode into assistant conversation overrides when creating a preset ACP conversation', async () => {

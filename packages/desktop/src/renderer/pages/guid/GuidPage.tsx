@@ -51,6 +51,7 @@ type GuidNavigationState = {
   preservePrefillDraft?: boolean;
   focusPrefill?: boolean;
   workspace?: string;
+  group_id?: string;
   [key: string]: unknown;
 };
 
@@ -85,7 +86,7 @@ const GuidPage: React.FC = () => {
   });
 
   const guidInput = useGuidInput({
-    locationState: location.state as { workspace?: string } | null,
+    locationState: navState,
   });
 
   // --- Skills state ---
@@ -212,7 +213,9 @@ const GuidPage: React.FC = () => {
       },
       {
         name: 'spec',
-        description: t('specs.slashSpecDesc', { defaultValue: 'Spec-Driven Development: /spec new [title] | status | run | analyze' }),
+        description: t('specs.slashSpecDesc', {
+          defaultValue: 'Spec-Driven Development: /spec new [title] | status | run | analyze',
+        }),
         kind: 'builtin',
         source: 'builtin',
       },
@@ -268,6 +271,10 @@ const GuidPage: React.FC = () => {
     files: guidInput.files,
     setFiles: guidInput.setFiles,
     dir: guidInput.dir,
+    folderIntent: guidInput.folderIntent,
+    // HashRouter updates browser history before React commits its location.
+    // Compare identity only: never use history.usr as workspace/folder data.
+    isNavigationCurrent: () => (window.history.state?.key ?? 'default') === location.key,
     setDir: guidInput.setDir,
     setLoading: guidInput.setLoading,
     loading: guidInput.loading,
@@ -736,7 +743,11 @@ const GuidPage: React.FC = () => {
           {/* Spec-Driven Development Workflows (Kiro Parity) */}
           <div className='mt-16px w-full animate-fade-in'>
             <div className='text-12px font-medium text-t-secondary mb-8px flex items-center justify-between'>
-              <span>{t('guid.sddWorkflowsTitle', { defaultValue: 'Start with a built-in workflow (Spec-Driven Development)' })}</span>
+              <span>
+                {t('guid.sddWorkflowsTitle', {
+                  defaultValue: 'Start with a built-in workflow (Spec-Driven Development)',
+                })}
+              </span>
             </div>
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-8px'>
               {/* Spec */}
@@ -808,7 +819,9 @@ const GuidPage: React.FC = () => {
                 tabIndex={0}
                 className='p-10px rounded-8px border border-[var(--bg-3)] bg-fill-0 hover:border-primary-6 hover:bg-fill-1 cursor-pointer transition-all flex items-start gap-10px group shadow-xs'
                 onClick={() => {
-                  guidInput.setInput('Plan-only mode: break down implementation plan without making file changes for: ');
+                  guidInput.setInput(
+                    'Plan-only mode: break down implementation plan without making file changes for: '
+                  );
                   guidInput.handleTextareaFocus();
                 }}
               >

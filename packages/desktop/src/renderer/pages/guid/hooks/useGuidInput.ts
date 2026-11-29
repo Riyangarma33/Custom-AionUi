@@ -9,7 +9,7 @@ import { useDragUpload } from '@/renderer/hooks/file/useDragUpload';
 import { usePasteService } from '@/renderer/hooks/file/usePasteService';
 import { allSupportedExts, type FileMetadata } from '@/renderer/services/FileService';
 import { measureCaretTop, scrollCaretToLastLine } from '../utils/caretUtils';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 export type GuidInputResult = {
   input: string;
@@ -17,6 +17,7 @@ export type GuidInputResult = {
   files: ChatFileRef[];
   setFiles: React.Dispatch<React.SetStateAction<ChatFileRef[]>>;
   dir: string;
+  folderIntent: { workspace: string; group_id: string } | undefined;
   setDir: React.Dispatch<React.SetStateAction<string>>;
   isInputFocused: boolean;
   loading: boolean;
@@ -35,7 +36,7 @@ export type GuidInputResult = {
 };
 
 type UseGuidInputOptions = {
-  locationState: { workspace?: string } | null;
+  locationState: { workspace?: string; group_id?: string } | null;
 };
 
 /**
@@ -44,16 +45,23 @@ type UseGuidInputOptions = {
 export const useGuidInput = ({ locationState }: UseGuidInputOptions): GuidInputResult => {
   const [input, setInput] = useState('');
   const [files, setFiles] = useState<ChatFileRef[]>([]);
-  const [dir, setDir] = useState<string>('');
+  const [dir, setDir] = useState<string>(() => locationState?.workspace || '');
+  const [appliedLocationState, setAppliedLocationState] = useState(locationState);
+  // GuidPage can stay mounted during /guid → /guid navigation. Apply a new
+  // navigation's workspace during render, not in a passive effect: consumers
+  // must never commit a send handler pairing the new folder intent with the
+  // previous (or empty) workspace. React retries this component before commit.
+  // Only navigation changes seed dir; subsequent user detach/switch wins.
+  let resolvedDir = dir;
+  if (appliedLocationState !== locationState) {
+    setAppliedLocationState(locationState);
+    if (locationState?.workspace) {
+      resolvedDir = locationState.workspace;
+      setDir(resolvedDir);
+    }
+  }
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  // Read workspace from location.state (passed from tabs add button)
-  useEffect(() => {
-    if (locationState?.workspace) {
-      setDir(locationState.workspace);
-    }
-  }, [locationState]);
 
   // Handle pasted files (append mode to support multiple pastes)
   // Do NOT clear dir here: paste/drag should coexist with a selected workspace,
@@ -125,7 +133,13 @@ export const useGuidInput = ({ locationState }: UseGuidInputOptions): GuidInputR
     setInput,
     files,
     setFiles,
-    dir,
+    dir: resolvedDir,
+    // Keep the source workspace alongside the id; changing/detaching dir must
+    // never transplant folder membership into a different workspace.
+    folderIntent:
+      locationState?.workspace && locationState.group_id
+        ? { workspace: locationState.workspace, group_id: locationState.group_id }
+        : undefined,
     setDir,
     isInputFocused,
     loading,

@@ -803,6 +803,7 @@ export type I18nKey =
   | 'conversation.history.moveToFolderTitle'
   | 'conversation.history.movedToFolder'
   | 'conversation.history.movedToProjectRoot'
+  | 'conversation.history.newConversationInFolder'
   | 'conversation.history.newConversationInProject'
   | 'conversation.history.newFolder'
   | 'conversation.history.noHistory'

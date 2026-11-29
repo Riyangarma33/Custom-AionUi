@@ -34,6 +34,7 @@ interface EventTypes {
   'codex.selected.file.clear': void;
   'codex.workspace.refresh': void;
   'chat.history.refresh': void;
+  'conversation.folder.reveal': [{ groupId: string; workspace: string }];
   // 会话删除事件 / Conversation deletion event
   'conversation.deleted': [string]; // conversation_id
   // 打开会话技能与 MCP 设置弹窗 / Open session skills & MCP modal

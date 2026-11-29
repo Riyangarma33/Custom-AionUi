@@ -20,6 +20,7 @@
     "skillsMarketDetails": "View More >>"
   },
   "history": {
+    "newConversationInFolder": "New chat in this folder",
     "recents": "Recents",
     "noHistory": "No chat history",
     "deleteTitle": "Delete",

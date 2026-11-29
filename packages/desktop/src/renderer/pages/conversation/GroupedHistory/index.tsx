@@ -11,11 +11,12 @@ import { useConversationHistoryContext } from '@/renderer/hooks/context/Conversa
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { useDropdownFocus } from '@/renderer/hooks/useDropdownFocus';
 import { useCronJobsMap } from '@/renderer/pages/cron';
+import { useAddEventListener } from '@/renderer/utils/emitter';
 import { restrictToVerticalAxis } from '@/renderer/utils/ui/dndModifiers';
 import { DndContext, DragOverlay, MeasuringStrategy, useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Button, Dropdown, Empty, Input, Menu, Message, Modal, Tooltip } from '@arco-design/web-react';
-import { FolderClose, FolderOpen, FolderPlus, MoreOne, Plus, Right } from '@icon-park/react';
+import { Check, FolderClose, FolderOpen, FolderPlus, MoreOne, Plus, Right } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -95,7 +96,9 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
     if (!trigger?.isConnected) return;
     // Closing a modal leaves the hover-only chip display:none. Focus its row
     // first to activate focus-within before returning to the chip itself.
-    trigger.closest<HTMLElement>('[data-testid^="conversation-folder-row-"], .workspace-header')?.focus({ preventScroll: true });
+    trigger
+      .closest<HTMLElement>('[data-testid^="conversation-folder-row-"], .workspace-header')
+      ?.focus({ preventScroll: true });
     trigger.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
@@ -122,6 +125,12 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
     toggleSection,
     revealConversationFolder,
   } = useConversations();
+
+  useAddEventListener(
+    'conversation.folder.reveal',
+    ({ groupId, workspace }) => revealConversationFolder(groupId, workspace),
+    [revealConversationFolder]
+  );
 
   const SectionLabel = useCallback(
     ({ sectionKey, label, trailing }: { sectionKey: string; label: string; trailing?: React.ReactNode }) => {
@@ -494,6 +503,9 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
         siderCollapsed={collapsed}
         isMobile={isMobile}
         onToggle={() => toggleSection(sectionKey)}
+        onNewConversation={() => {
+          void navigate('/guid', { state: { workspace: folder.workspace, group_id: folder.group_id } });
+        }}
         onRename={handleOpenRenameFolder}
         onDelete={handleOpenDeleteFolder}
       >
@@ -511,20 +523,35 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
   const moveSheetEntries = useMemo<MobileActionSheetEntry[]>(() => {
     const target = moveTarget;
     if (!target) return [];
-    return getMoveTargets(target, folderCatalog, t('conversation.history.projectRoot')).map(
+    const destinations = getMoveTargets(target, folderCatalog, t('conversation.history.projectRoot')).map(
       ({ groupId, label, isCurrent }): MobileActionSheetEntry => ({
         key: groupId ?? PROJECT_ROOT_MOVE_KEY,
         icon: groupId === null ? <FolderClose theme='outline' size={16} /> : <FolderOpen theme='outline' size={16} />,
         label,
         variant: 'muted',
         disabled: isCurrent,
+        trailing: isCurrent ? <Check theme='outline' size={16} aria-hidden='true' /> : undefined,
         onClick: () => {
           void performMove([target.id], groupId);
           setMoveTarget(null);
         },
       })
     );
-  }, [moveTarget, folderCatalog, performMove, t]);
+    return [
+      ...destinations,
+      {
+        key: 'new-folder',
+        icon: <FolderPlus theme='outline' size={16} />,
+        label: t('conversation.history.newFolder'),
+        variant: 'muted',
+        dividerBefore: true,
+        onClick: () => {
+          setMoveTarget(null);
+          handleOpenCreateFolder(target.extra.workspace);
+        },
+      },
+    ];
+  }, [moveTarget, folderCatalog, performMove, handleOpenCreateFolder, t]);
 
   if (timelineSections.length === 0 && pinnedConversations.length === 0) {
     return (
@@ -565,64 +592,64 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
       {/* Folder create / rename modal. Rendered only while open so closing cannot
           re-render it with the other mode's labels during the exit transition. */}
       {folderModal !== null && (
-      <AionModal
-        visible
-        style={{ width: '400px' }}
-        header={{
-          title:
-            folderModal?.mode === 'create'
-              ? t('conversation.history.newFolder')
-              : t('conversation.history.renameFolderTitle'),
-          showClose: true,
-          style: { borderBottom: 'none' },
-        }}
-        onCancel={() => {
-          if (!folderSaving) setFolderModal(null);
-        }}
-        footer={
-          <div className='flex justify-end gap-12px pt-16px'>
-            <button
-              type='button'
-              className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
-              style={{
-                border: '1px solid var(--color-border-2)',
-                backgroundColor: 'var(--color-fill-2)',
-                color: 'var(--color-text-1)',
-                cursor: folderSaving ? 'not-allowed' : 'pointer',
-                opacity: folderSaving ? 0.55 : 1,
-              }}
-              onClick={() => setFolderModal(null)}
-              disabled={folderSaving}
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type='button'
-              className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
-              style={{
-                border: '1px solid rgb(var(--primary-6))',
-                backgroundColor: 'transparent',
-                color: 'rgb(var(--primary-6))',
-                cursor: folderSaving || !folderModal?.name.trim() ? 'not-allowed' : 'pointer',
-                opacity: folderSaving || !folderModal?.name.trim() ? 0.55 : 1,
-              }}
-              onClick={() => void handleFolderModalConfirm()}
-              disabled={folderSaving || !folderModal?.name.trim()}
-            >
-              {folderModal?.mode === 'create' ? t('common.create') : t('common.save')}
-            </button>
-          </div>
-        }
-      >
-        <Input
-          autoFocus
-          value={folderModal?.name ?? ''}
-          onChange={(value) => setFolderModal((prev) => (prev ? { ...prev, name: value } : prev))}
-          onPressEnter={() => void handleFolderModalConfirm()}
-          placeholder={t('conversation.history.folderNamePlaceholder')}
-          allowClear
-        />
-      </AionModal>
+        <AionModal
+          visible
+          style={{ width: '400px' }}
+          header={{
+            title:
+              folderModal?.mode === 'create'
+                ? t('conversation.history.newFolder')
+                : t('conversation.history.renameFolderTitle'),
+            showClose: true,
+            style: { borderBottom: 'none' },
+          }}
+          onCancel={() => {
+            if (!folderSaving) setFolderModal(null);
+          }}
+          footer={
+            <div className='flex justify-end gap-12px pt-16px'>
+              <button
+                type='button'
+                className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
+                style={{
+                  border: '1px solid var(--color-border-2)',
+                  backgroundColor: 'var(--color-fill-2)',
+                  color: 'var(--color-text-1)',
+                  cursor: folderSaving ? 'not-allowed' : 'pointer',
+                  opacity: folderSaving ? 0.55 : 1,
+                }}
+                onClick={() => setFolderModal(null)}
+                disabled={folderSaving}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type='button'
+                className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
+                style={{
+                  border: '1px solid rgb(var(--primary-6))',
+                  backgroundColor: 'transparent',
+                  color: 'rgb(var(--primary-6))',
+                  cursor: folderSaving || !folderModal?.name.trim() ? 'not-allowed' : 'pointer',
+                  opacity: folderSaving || !folderModal?.name.trim() ? 0.55 : 1,
+                }}
+                onClick={() => void handleFolderModalConfirm()}
+                disabled={folderSaving || !folderModal?.name.trim()}
+              >
+                {folderModal?.mode === 'create' ? t('common.create') : t('common.save')}
+              </button>
+            </div>
+          }
+        >
+          <Input
+            autoFocus
+            value={folderModal?.name ?? ''}
+            onChange={(value) => setFolderModal((prev) => (prev ? { ...prev, name: value } : prev))}
+            onPressEnter={() => void handleFolderModalConfirm()}
+            placeholder={t('conversation.history.folderNamePlaceholder')}
+            allowClear
+          />
+        </AionModal>
       )}
 
       {batchMode && !collapsed && (
@@ -724,7 +751,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
           sheet with no max-width, which is not a desktop idiom. Desktop moves go
           through the row-menu submenu (`moveTargets` + `onMoveToGroup`), so
           `moveTarget` is only ever set from the mobile menu item. */}
-      {isMobile && (
+      {isMobile && moveTarget !== null && (
         <MobileActionSheet
           open={moveTarget !== null}
           onClose={() => setMoveTarget(null)}
@@ -855,7 +882,12 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
                                       }
                                     }}
                                   >
-                                    <Plus theme='outline' size='14' fill='currentColor' className='block leading-none' />
+                                    <Plus
+                                      theme='outline'
+                                      size='14'
+                                      fill='currentColor'
+                                      className='block leading-none'
+                                    />
                                   </span>
                                 </Tooltip>
                                 <Dropdown
@@ -891,7 +923,12 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
                                       }
                                     }}
                                   >
-                                    <MoreOne theme='outline' size='14' fill='currentColor' className='block leading-none' />
+                                    <MoreOne
+                                      theme='outline'
+                                      size='14'
+                                      fill='currentColor'
+                                      className='block leading-none'
+                                    />
                                   </span>
                                 </Dropdown>
                               </span>
@@ -945,9 +982,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
                 <span className='shrink-0 text-t-secondary line-height-0'>
                   <FolderOpen theme='outline' size={16} />
                 </span>
-                <span className='truncate min-w-0 text-14px font-[500] text-t-primary'>
-                  {draggedConversation.name}
-                </span>
+                <span className='truncate min-w-0 text-14px font-[500] text-t-primary'>{draggedConversation.name}</span>
               </div>
             )}
           </DragOverlay>
