@@ -45,10 +45,9 @@ describe('useModeModeList', () => {
       ],
     });
 
-    const { result } = renderHook(
-      () => useModeModeList('custom', 'http://127.0.0.1:20138/v1', 'sk-test', true),
-      { wrapper: createWrapper() }
-    );
+    const { result } = renderHook(() => useModeModeList('custom', 'http://127.0.0.1:20138/v1', 'sk-test', true), {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => {
       expect(result.current.data?.models).toBeDefined();

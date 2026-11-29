@@ -35,8 +35,7 @@ const MarqueePillLabel: React.FC<{
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
   const isNarrowViewport =
-    layout?.isNarrowViewport ??
-    (isMobile || (typeof window !== 'undefined' ? window.innerWidth < 1024 : false));
+    layout?.isNarrowViewport ?? (isMobile || (typeof window !== 'undefined' ? window.innerWidth < 1024 : false));
   const shouldTruncateWithEllipsis = isMobile || isNarrowViewport;
 
   const [active, setActive] = useState(false);

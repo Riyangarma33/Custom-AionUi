@@ -66,7 +66,9 @@ import { preserveMermaidLabelWrapping } from '@/renderer/components/Markdown/mar
 
 describe('Mermaid label wrapping serialization', () => {
   it('keeps wrapping on labels and descendants when moved to the zoom portal', () => {
-    const result = preserveMermaidLabelWrapping('<svg xmlns="http://www.w3.org/2000/svg"><foreignObject width="200" height="72"><div xmlns="http://www.w3.org/1999/xhtml" style="white-space: nowrap"><span><p>long label</p></span></div></foreignObject></svg>');
+    const result = preserveMermaidLabelWrapping(
+      '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject width="200" height="72"><div xmlns="http://www.w3.org/1999/xhtml" style="white-space: nowrap"><span><p>long label</p></span></div></foreignObject></svg>'
+    );
     const svg = new DOMParser().parseFromString(result, 'image/svg+xml');
     expect(svg.querySelector('div')?.style.getPropertyPriority('white-space')).toBe('important');
     expect(svg.querySelector('p')?.style.whiteSpace).toBe('inherit');
@@ -106,10 +108,12 @@ describe('MermaidBlock pan/zoom', () => {
   it('uses explicit desktop metrics with padded flowchart geometry', async () => {
     render(<MermaidBlock code={'graph TD; A-->B'} />);
     await screen.findByTestId('mermaid-diagram');
-    expect(mermaid.initialize).toHaveBeenLastCalledWith(expect.objectContaining({
-      themeVariables: { fontSize: '16px', fontFamily: 'sans-serif' },
-      flowchart: { padding: 20, nodeSpacing: 50, rankSpacing: 50 },
-    }));
+    expect(mermaid.initialize).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        themeVariables: { fontSize: '16px', fontFamily: 'sans-serif' },
+        flowchart: { padding: 20, nodeSpacing: 50, rankSpacing: 50 },
+      })
+    );
   });
 
   it('embeds wrapping protection in the measured SVG instead of exposing overflowing labels', async () => {
@@ -123,23 +127,44 @@ describe('MermaidBlock pan/zoom', () => {
 
   it('remeasures when switching to mobile metrics', async () => {
     const desktop = { isMobile: false, siderCollapsed: false, setSiderCollapsed: vi.fn() };
-    const { rerender } = render(<LayoutContext.Provider value={desktop}><MermaidBlock code={'graph TD; A-->B'} /></LayoutContext.Provider>);
+    const { rerender } = render(
+      <LayoutContext.Provider value={desktop}>
+        <MermaidBlock code={'graph TD; A-->B'} />
+      </LayoutContext.Provider>
+    );
     await screen.findByTestId('mermaid-diagram');
-    rerender(<LayoutContext.Provider value={{ ...desktop, isMobile: true }}><MermaidBlock code={'graph TD; A-->B'} /></LayoutContext.Provider>);
-    await waitFor(() => expect(mermaid.initialize).toHaveBeenLastCalledWith(expect.objectContaining({
-      themeVariables: { fontSize: '14px', fontFamily: 'sans-serif' },
-    })));
+    rerender(
+      <LayoutContext.Provider value={{ ...desktop, isMobile: true }}>
+        <MermaidBlock code={'graph TD; A-->B'} />
+      </LayoutContext.Provider>
+    );
+    await waitFor(() =>
+      expect(mermaid.initialize).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          themeVariables: { fontSize: '14px', fontFamily: 'sans-serif' },
+        })
+      )
+    );
   });
 
   it('waits for fonts and skips measurement after unmount', async () => {
     let resolveFonts!: () => void;
     const original = Object.getOwnPropertyDescriptor(document, 'fonts');
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise<void>((resolve) => { resolveFonts = resolve; }) } });
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: {
+        ready: new Promise<void>((resolve) => {
+          resolveFonts = resolve;
+        }),
+      },
+    });
     try {
       const { unmount } = render(<MermaidBlock code={'graph TD; A-->B'} />);
       expect(renderMock).not.toHaveBeenCalled();
       unmount();
-      await act(async () => { resolveFonts(); });
+      await act(async () => {
+        resolveFonts();
+      });
       expect(renderMock).not.toHaveBeenCalled();
     } finally {
       if (original) Object.defineProperty(document, 'fonts', original);

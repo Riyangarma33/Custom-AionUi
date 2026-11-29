@@ -631,11 +631,7 @@ const SendBox: React.FC<{
   const loadedSkills = conversationContext?.loadedSkills;
   const workspacePath = conversationContext?.workspace;
   const { data: skillIndex } = useSWR(
-    loadedSkills && loadedSkills.length > 0
-      ? workspacePath
-        ? `skills-index-${workspacePath}`
-        : 'skills-index'
-      : null,
+    loadedSkills && loadedSkills.length > 0 ? (workspacePath ? `skills-index-${workspacePath}` : 'skills-index') : null,
     () => ipcBridge.fs.listAvailableSkills.invoke(workspacePath ? { workspace: workspacePath } : undefined)
   );
   const skillSlashCommands = useMemo<SlashCommandItem[]>(() => {

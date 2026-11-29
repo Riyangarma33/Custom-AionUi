@@ -244,7 +244,9 @@ const AionrsSendBox: React.FC<{
       setContentRef.current(nextContent);
       setContent(nextContent);
       setTimeout(() => {
-        const textarea = document.querySelector('textarea[data-testid="sendbox-input"], [data-testid="sendbox-input"] textarea, .sendbox-panel textarea, textarea') as HTMLTextAreaElement | null;
+        const textarea = document.querySelector(
+          'textarea[data-testid="sendbox-input"], [data-testid="sendbox-input"] textarea, .sendbox-panel textarea, textarea'
+        ) as HTMLTextAreaElement | null;
         if (textarea) {
           textarea.focus();
           textarea.selectionStart = textarea.selectionEnd = textarea.value.length;

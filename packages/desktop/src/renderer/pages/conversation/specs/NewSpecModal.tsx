@@ -88,11 +88,7 @@ export const NewSpecModal: React.FC<NewSpecModalProps> = ({ visible, projectId, 
           field='title'
           rules={[{ required: true, message: t('specs.titleRequired', { defaultValue: 'Please enter a title' }) }]}
         >
-          <Input
-            placeholder='e.g. User Profile Avatar Upload'
-            onChange={handleTitleChange}
-            autoFocus
-          />
+          <Input placeholder='e.g. User Profile Avatar Upload' onChange={handleTitleChange} autoFocus />
         </Form.Item>
 
         <Form.Item
@@ -103,10 +99,7 @@ export const NewSpecModal: React.FC<NewSpecModalProps> = ({ visible, projectId, 
           <Input placeholder='e.g. user-profile-avatar-upload' />
         </Form.Item>
 
-        <Form.Item
-          label={t('specs.type', { defaultValue: 'Specification Type' })}
-          field='spec_type'
-        >
+        <Form.Item label={t('specs.type', { defaultValue: 'Specification Type' })} field='spec_type'>
           <Radio.Group type='button'>
             <Radio value='feature'>
               <span className='text-blue-500 font-medium'>
@@ -121,10 +114,7 @@ export const NewSpecModal: React.FC<NewSpecModalProps> = ({ visible, projectId, 
           </Radio.Group>
         </Form.Item>
 
-        <Form.Item
-          label={t('specs.workflow', { defaultValue: 'Workflow Variant' })}
-          field='workflow'
-        >
+        <Form.Item label={t('specs.workflow', { defaultValue: 'Workflow Variant' })} field='workflow'>
           <Radio.Group direction='vertical'>
             <Radio value='requirements_first'>
               <div className='flex flex-col'>
@@ -132,7 +122,9 @@ export const NewSpecModal: React.FC<NewSpecModalProps> = ({ visible, projectId, 
                   {t('specs.requirementsFirst', { defaultValue: 'Requirements-First (Recommended)' })}
                 </span>
                 <span className='text-12px text-t-secondary'>
-                  {t('specs.requirementsFirstDesc', { defaultValue: 'Draft user stories & EARS criteria before technical design' })}
+                  {t('specs.requirementsFirstDesc', {
+                    defaultValue: 'Draft user stories & EARS criteria before technical design',
+                  })}
                 </span>
               </div>
             </Radio>

@@ -74,7 +74,12 @@ export type ScmPort = {
   unsubscribe: (repoIds: string[]) => void;
   status: (repoId: string) => Promise<ScmStatus>;
   diff: (params: { repository: string; file: ScmFileRef; from: ContentRef; to: ContentRef }) => Promise<ScmDiffResult>;
-  history?: (params: { repository: string; branch?: string; limit?: number; offset?: number }) => Promise<ScmHistoryResult>;
+  history?: (params: {
+    repository: string;
+    branch?: string;
+    limit?: number;
+    offset?: number;
+  }) => Promise<ScmHistoryResult>;
   commitDetails?: (params: { repository: string; commit_id: string }) => Promise<ScmCommitDetails>;
   /** One of `scm/stage` | `scm/unstage` | `scm/discard`, chosen by `action`. */
   act: (action: ScmActionKind, params: { repository: string; files: ScmFileRef[] }) => Promise<ScmActionResult>;

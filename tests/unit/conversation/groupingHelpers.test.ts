@@ -76,10 +76,7 @@ describe('buildGroupedHistory', () => {
     const workspaceExtra = { backend: 'aioncore', workspace: '/repo/aionui', custom_workspace: true };
 
     it('renders exactly as before when the catalog is absent and every group_id is NULL', () => {
-      const conversations = [
-        conversation('a', workspaceExtra, 100),
-        conversation('b', workspaceExtra, 200),
-      ];
+      const conversations = [conversation('a', workspaceExtra, 100), conversation('b', workspaceExtra, 200)];
 
       const result = buildGroupedHistory(conversations, t);
       const group = result.timelineSections[0]?.items[0]?.workspaceGroup;
@@ -95,11 +92,9 @@ describe('buildGroupedHistory', () => {
         conversation('foldered', { ...workspaceExtra, group_id: 'g1' }, 200),
       ];
 
-      const result = buildGroupedHistory(
-        conversations,
-        t,
-        [{ group_id: 'g1', workspace: '/repo/aionui', parent_id: null, name: 'Work', order_key: 1 }]
-      );
+      const result = buildGroupedHistory(conversations, t, [
+        { group_id: 'g1', workspace: '/repo/aionui', parent_id: null, name: 'Work', order_key: 1 },
+      ]);
       const group = result.timelineSections[0]?.items[0]?.workspaceGroup;
 
       expect(group?.folders).toHaveLength(1);
@@ -111,11 +106,9 @@ describe('buildGroupedHistory', () => {
     });
 
     it('keeps an empty folder visible', () => {
-      const result = buildGroupedHistory(
-        [conversation('root', workspaceExtra, 100)],
-        t,
-        [{ group_id: 'g1', workspace: '/repo/aionui', parent_id: null, name: 'Empty', order_key: 1 }]
-      );
+      const result = buildGroupedHistory([conversation('root', workspaceExtra, 100)], t, [
+        { group_id: 'g1', workspace: '/repo/aionui', parent_id: null, name: 'Empty', order_key: 1 },
+      ]);
       const group = result.timelineSections[0]?.items[0]?.workspaceGroup;
 
       expect(group?.folders.map((f) => f.group_id)).toEqual(['g1']);

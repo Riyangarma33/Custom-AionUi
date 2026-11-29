@@ -20,12 +20,7 @@ interface AwsSsoSessionModalProps {
   onSuccess: (newSessionName?: string) => void;
 }
 
-export const AwsSsoSessionModal: React.FC<AwsSsoSessionModalProps> = ({
-  visible,
-  session,
-  onClose,
-  onSuccess,
-}) => {
+export const AwsSsoSessionModal: React.FC<AwsSsoSessionModalProps> = ({ visible, session, onClose, onSuccess }) => {
   const { t } = useTranslation();
   const [form] = Form.useForm();
   const [saving, setSaving] = useState(false);
@@ -79,10 +74,7 @@ export const AwsSsoSessionModal: React.FC<AwsSsoSessionModalProps> = ({
   return (
     <Modal
       title={
-        <div
-          className='overflow-hidden'
-          style={{ maxWidth: 'calc(min(100vw - 24px, 540px) - 96px)' }}
-        >
+        <div className='overflow-hidden' style={{ maxWidth: 'calc(min(100vw - 24px, 540px) - 96px)' }}>
           <span
             className='truncate block text-14px font-medium'
             title={

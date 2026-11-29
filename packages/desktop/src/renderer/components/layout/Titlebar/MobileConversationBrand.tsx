@@ -79,19 +79,12 @@ const MobileConversationBrand: React.FC<MobileConversationBrandProps> = ({ conve
   );
 
   const title = conversation?.name || fallbackTitle;
-  const {
-    editingTitle,
-    setEditingTitle,
-    titleDraft,
-    setTitleDraft,
-    renameLoading,
-    canRenameTitle,
-    submitTitleRename,
-  } = useTitleRename({
-    title,
-    conversation_id,
-    onRename: handleRename,
-  });
+  const { editingTitle, setEditingTitle, titleDraft, setTitleDraft, renameLoading, canRenameTitle, submitTitleRename } =
+    useTitleRename({
+      title,
+      conversation_id,
+      onRename: handleRename,
+    });
 
   const { info: presetAssistant } = usePresetAssistantInfo(conversation || undefined);
   const backend = resolveConversationBackend(conversation, presetAssistant?.backend);
@@ -131,10 +124,7 @@ const MobileConversationBrand: React.FC<MobileConversationBrandProps> = ({ conve
       <span
         role={canRenameTitle ? 'button' : undefined}
         tabIndex={canRenameTitle ? 0 : undefined}
-        className={classNames(
-          'app-titlebar__brand-mobile',
-          canRenameTitle && 'app-titlebar__brand-mobile--clickable'
-        )}
+        className={classNames('app-titlebar__brand-mobile', canRenameTitle && 'app-titlebar__brand-mobile--clickable')}
         onClick={startEditing}
         onKeyDown={(e) => {
           if (!canRenameTitle) return;
@@ -161,10 +151,7 @@ const MobileConversationBrand: React.FC<MobileConversationBrandProps> = ({ conve
 
   return (
     <form
-      className={classNames(
-        'app-titlebar__brand-mobile',
-        'app-titlebar__brand-mobile--editing'
-      )}
+      className={classNames('app-titlebar__brand-mobile', 'app-titlebar__brand-mobile--editing')}
       onSubmit={(e) => {
         e.preventDefault();
         void handleSubmit();

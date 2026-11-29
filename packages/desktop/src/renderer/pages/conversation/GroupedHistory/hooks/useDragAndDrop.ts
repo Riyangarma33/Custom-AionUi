@@ -87,12 +87,8 @@ export const useDragAndDrop = ({
 
       const activeIdStr = String(active.id);
       const overIdStr = over ? String(over.id) : '';
-      const activeData = active.data.current as
-        | { type?: string; conversation?: TChatConversation }
-        | undefined;
-      const overData = over?.data.current as
-        | { type?: string; workspace?: string; groupId?: string }
-        | undefined;
+      const activeData = active.data.current as { type?: string; conversation?: TChatConversation } | undefined;
+      const overData = over?.data.current as { type?: string; workspace?: string; groupId?: string } | undefined;
 
       // The diagnostic on the reproduced drag showed dnd-kit's `over` was the
       // correct folder. Use that result, not reconstructed pointer coordinates:

@@ -65,7 +65,10 @@
   background-color: var(--color-fill-2) !important;
   color: var(--color-text-1) !important;
   box-shadow: none !important;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease !important;
 }
 
 .header-model-btn:not(.sendbox-tools *):not(.sendbox-actions *):hover {
@@ -86,7 +89,10 @@
   color: var(--color-text-1) !important;
   box-shadow: none !important;
   cursor: pointer !important;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease !important;
 }
 
 .header-skills-btn:hover,

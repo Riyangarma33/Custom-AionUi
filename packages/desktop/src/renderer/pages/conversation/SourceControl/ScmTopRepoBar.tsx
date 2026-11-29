@@ -20,11 +20,7 @@ export type ScmTopRepoBarProps = {
   onSelectRepo: (repoId: string) => void;
 };
 
-export const ScmTopRepoBar: React.FC<ScmTopRepoBarProps> = ({
-  repositories,
-  selectedRepo,
-  onSelectRepo,
-}) => {
+export const ScmTopRepoBar: React.FC<ScmTopRepoBarProps> = ({ repositories, selectedRepo, onSelectRepo }) => {
   const { t } = useTranslation();
   const repoLabel = selectedRepo.pe_name || selectedRepo.label || selectedRepo.repo_id;
   const isSelectedSubmodule = selectedRepo.is_submodule;
@@ -34,10 +30,7 @@ export const ScmTopRepoBar: React.FC<ScmTopRepoBarProps> = ({
     () => groups.filter((g) => g.kind === 'primary' || g.kind === 'orphanWorktree'),
     [groups]
   );
-  const orphanSubmoduleGroups = useMemo(
-    () => groups.filter((g) => g.kind === 'orphanSubmodule'),
-    [groups]
-  );
+  const orphanSubmoduleGroups = useMemo(() => groups.filter((g) => g.kind === 'orphanSubmodule'), [groups]);
 
   const countSubmodules = (nodes: ScmRepoNode[]): number =>
     nodes.reduce((acc, node) => acc + 1 + countSubmodules(node.submodules), 0);
@@ -61,10 +54,7 @@ export const ScmTopRepoBar: React.FC<ScmTopRepoBarProps> = ({
       return (
         <React.Fragment key={sub.repo_id}>
           <Menu.Item key={sub.repo_id}>
-            <div
-              className='flex items-center gap-6px text-12px'
-              style={{ paddingLeft: `${depth * 14}px` }}
-            >
+            <div className='flex items-center gap-6px text-12px' style={{ paddingLeft: `${depth * 14}px` }}>
               {depth > 0 && (
                 <span className='text-t-tertiary font-mono text-11px select-none flex-shrink-0 leading-none'>↳</span>
               )}
@@ -82,15 +72,18 @@ export const ScmTopRepoBar: React.FC<ScmTopRepoBarProps> = ({
               )}
             </div>
           </Menu.Item>
-          {subNode.submodules.length > 0 &&
-            renderSubmoduleNodes(subNode.submodules, rawName, depth + 1)}
+          {subNode.submodules.length > 0 && renderSubmoduleNodes(subNode.submodules, rawName, depth + 1)}
         </React.Fragment>
       );
     });
   };
 
   const repoMenu = (
-    <Menu selectedKeys={[selectedRepo.repo_id]} onClickMenuItem={onSelectRepo} className='min-w-240px max-w-360px max-h-380px overflow-y-auto'>
+    <Menu
+      selectedKeys={[selectedRepo.repo_id]}
+      onClickMenuItem={onSelectRepo}
+      className='min-w-240px max-w-360px max-h-380px overflow-y-auto'
+    >
       {totalSubmodules > 0 && (
         <div className='px-10px pt-6px pb-2px text-10px font-semibold uppercase tracking-wider text-t-tertiary select-none'>
           {t('conversation.explorer.scm.sections.repositories', 'Repositories')}

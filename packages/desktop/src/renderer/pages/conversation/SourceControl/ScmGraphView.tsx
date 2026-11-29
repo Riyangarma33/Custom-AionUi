@@ -5,14 +5,7 @@
  */
 
 import { Button, Dropdown, Menu, Message, Spin, Tooltip } from '@arco-design/web-react';
-import {
-  Copy,
-  Down,
-  MessageOne,
-  MoreOne,
-  Right,
-  Robot,
-} from '@icon-park/react';
+import { Copy, Down, MessageOne, MoreOne, Right, Robot } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -203,10 +196,7 @@ export type ScmGraphViewProps = {
   }) => void;
 };
 
-export const ScmGraphView: React.FC<ScmGraphViewProps> = ({
-  repo,
-  onOpenFileDiff,
-}) => {
+export const ScmGraphView: React.FC<ScmGraphViewProps> = ({ repo, onOpenFileDiff }) => {
   const { t } = useTranslation();
   const activeConversationId = useCurrentConversation();
 
@@ -355,11 +345,7 @@ export const ScmGraphView: React.FC<ScmGraphViewProps> = ({
         loading={loading && commits.length === 0}
       />
 
-      <div
-        ref={containerRef}
-        className='flex-1 min-h-0 overflow-auto'
-        onScroll={handleScroll}
-      >
+      <div ref={containerRef} className='flex-1 min-h-0 overflow-auto' onScroll={handleScroll}>
         {commits.length === 0 && !loading && (
           <div className='p-16px text-center text-t-tertiary text-12px'>
             {t('conversation.explorer.scm.noCommits', 'No commit history found')}
@@ -408,7 +394,8 @@ export const ScmGraphView: React.FC<ScmGraphViewProps> = ({
                       {/* Author & Commit info */}
                       <div className='flex flex-wrap items-center gap-x-12px gap-y-4px text-11px text-t-tertiary'>
                         <span>
-                          Author: <strong className='text-t-primary'>{details.commit.author_name}</strong> &lt;{details.commit.author_email}&gt;
+                          Author: <strong className='text-t-primary'>{details.commit.author_name}</strong> &lt;
+                          {details.commit.author_email}&gt;
                         </span>
                         <span>Date: {new Date(details.commit.author_timestamp * 1000).toLocaleString()}</span>
                         {details.commit.parents.length > 0 && (
@@ -451,9 +438,7 @@ export const ScmGraphView: React.FC<ScmGraphViewProps> = ({
                                 {file.repo_relative_path}
                               </span>
                               {file.rename_from && (
-                                <span className='text-t-tertiary text-10px truncate'>
-                                  (from {file.rename_from})
-                                </span>
+                                <span className='text-t-tertiary text-10px truncate'>(from {file.rename_from})</span>
                               )}
                             </div>
                           ))}
@@ -481,14 +466,30 @@ export const ScmGraphView: React.FC<ScmGraphViewProps> = ({
 const FileStatusBadge: React.FC<{ state: ScmResource['state'] }> = ({ state }) => {
   switch (state) {
     case 'created':
-      return <span className='w-14px h-14px rd-2px bg-emerald-500/10 text-emerald-600 font-bold flex items-center justify-center text-9px'>A</span>;
+      return (
+        <span className='w-14px h-14px rd-2px bg-emerald-500/10 text-emerald-600 font-bold flex items-center justify-center text-9px'>
+          A
+        </span>
+      );
     case 'deleted':
-      return <span className='w-14px h-14px rd-2px bg-rose-500/10 text-rose-600 font-bold flex items-center justify-center text-9px'>D</span>;
+      return (
+        <span className='w-14px h-14px rd-2px bg-rose-500/10 text-rose-600 font-bold flex items-center justify-center text-9px'>
+          D
+        </span>
+      );
     case 'renamed':
-      return <span className='w-14px h-14px rd-2px bg-cyan-500/10 text-cyan-600 font-bold flex items-center justify-center text-9px'>R</span>;
+      return (
+        <span className='w-14px h-14px rd-2px bg-cyan-500/10 text-cyan-600 font-bold flex items-center justify-center text-9px'>
+          R
+        </span>
+      );
     case 'modified':
     default:
-      return <span className='w-14px h-14px rd-2px bg-amber-500/10 text-amber-600 font-bold flex items-center justify-center text-9px'>M</span>;
+      return (
+        <span className='w-14px h-14px rd-2px bg-amber-500/10 text-amber-600 font-bold flex items-center justify-center text-9px'>
+          M
+        </span>
+      );
   }
 };
 
@@ -543,7 +544,9 @@ const CommitRow: React.FC<{
       <Menu.Item key='ask-agent' onClick={onAskAgent}>
         <div className='flex items-center gap-6px text-12px text-[var(--color-primary-6)]'>
           <Robot theme='outline' size='14' className='flex-shrink-0' />
-          <span className='font-medium'>{t('conversation.explorer.scm.askAgentExplain', 'Ask Agent: Explain Commit')}</span>
+          <span className='font-medium'>
+            {t('conversation.explorer.scm.askAgentExplain', 'Ask Agent: Explain Commit')}
+          </span>
         </div>
       </Menu.Item>
     </Menu>
@@ -564,15 +567,8 @@ const CommitRow: React.FC<{
         onClick={onToggle}
       >
         {/* SVG Bezier Rails Column */}
-        <div
-          className='flex-shrink-0 relative overflow-hidden self-stretch'
-          style={{ width: laneColWidth }}
-        >
-          <svg
-            className='w-full h-full block'
-            style={{ minWidth: laneColWidth }}
-            aria-hidden='true'
-          >
+        <div className='flex-shrink-0 relative overflow-hidden self-stretch' style={{ width: laneColWidth }}>
+          <svg className='w-full h-full block' style={{ minWidth: laneColWidth }} aria-hidden='true'>
             {isNarrow ? (
               // Narrow/mobile compaction: single clean vertical track down the center
               <>
@@ -671,24 +667,17 @@ const CommitRow: React.FC<{
           ))}
 
           {/* Subject */}
-          <span
-            className='truncate text-t-primary text-12px font-normal flex-1'
-            title={commit.subject}
-          >
+          <span className='truncate text-t-primary text-12px font-normal flex-1' title={commit.subject}>
             {commit.subject}
           </span>
 
           {/* Author */}
           {!isNarrow && (
-            <span className='text-t-tertiary text-11px flex-shrink-0 max-w-90px truncate'>
-              {commit.author_name}
-            </span>
+            <span className='text-t-tertiary text-11px flex-shrink-0 max-w-90px truncate'>{commit.author_name}</span>
           )}
 
           {/* Relative Time */}
-          <span className='text-t-tertiary text-10px flex-shrink-0'>
-            {formatRelativeTime(commit.author_timestamp)}
-          </span>
+          <span className='text-t-tertiary text-10px flex-shrink-0'>{formatRelativeTime(commit.author_timestamp)}</span>
 
           {/* Short SHA */}
           <span className='font-mono text-10px text-t-tertiary flex-shrink-0 group-hover:text-t-primary'>

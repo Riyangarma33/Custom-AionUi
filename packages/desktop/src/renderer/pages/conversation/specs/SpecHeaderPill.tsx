@@ -30,8 +30,7 @@ export const SpecHeaderPill: React.FC<SpecHeaderPillProps> = ({ projectId, conve
     { revalidateOnFocus: true }
   );
 
-  const effectiveSpecId =
-    activeSpecId || projectSpecs?.find((s) => s.linked_conversation_id === conversationId)?.id;
+  const effectiveSpecId = activeSpecId || projectSpecs?.find((s) => s.linked_conversation_id === conversationId)?.id;
 
   const { data: spec } = useSWR(
     projectId && effectiveSpecId ? `header-spec/${projectId}/${effectiveSpecId}` : null,
@@ -42,7 +41,12 @@ export const SpecHeaderPill: React.FC<SpecHeaderPillProps> = ({ projectId, conve
     { revalidateOnFocus: true }
   );
 
-  if (!projectId || !effectiveSpecId || !spec || (conversationId && spec.summary.linked_conversation_id !== conversationId)) {
+  if (
+    !projectId ||
+    !effectiveSpecId ||
+    !spec ||
+    (conversationId && spec.summary.linked_conversation_id !== conversationId)
+  ) {
     return null;
   }
 
@@ -59,26 +63,14 @@ export const SpecHeaderPill: React.FC<SpecHeaderPillProps> = ({ projectId, conve
         title={spec.summary.title}
         aria-label={`Specification: ${spec.summary.title}`}
         leading={
-          <ListCheckbox
-            theme='outline'
-            size={14}
-            className='shrink-0 text-primary-6'
-            style={{ lineHeight: 0 }}
-          />
+          <ListCheckbox theme='outline' size={14} className='shrink-0 text-primary-6' style={{ lineHeight: 0 }} />
         }
         trailing={
-          <Right
-            theme='outline'
-            size={11}
-            className='shrink-0 opacity-60 text-t-secondary'
-            aria-hidden='true'
-          />
+          <Right theme='outline' size={11} className='shrink-0 opacity-60 text-t-secondary' aria-hidden='true' />
         }
       >
         <span className='flex items-center gap-4px min-w-0'>
-          <span className='text-12px text-t-primary font-medium truncate max-w-130px'>
-            {spec.summary.id}
-          </span>
+          <span className='text-12px text-t-primary font-medium truncate max-w-130px'>{spec.summary.id}</span>
           <span className='text-11px text-t-secondary opacity-75 whitespace-nowrap'>
             · Wave {wave} ({completed}/{total})
           </span>

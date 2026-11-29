@@ -15,10 +15,14 @@ import type { TFunction } from 'i18next';
 export function getRevertErrorMessage(error: unknown, t: TFunction): string {
   const raw = parseError(error);
   if (raw.includes('REVERT_TURN_IN_FLIGHT')) {
-    return t('messages.revert.errorTurnInFlight', { defaultValue: 'Wait for the current reply to finish before rewinding' });
+    return t('messages.revert.errorTurnInFlight', {
+      defaultValue: 'Wait for the current reply to finish before rewinding',
+    });
   }
   if (raw.includes('REVERT_POINT_UNSUPPORTED')) {
-    return t('messages.revert.errorPointUnsupported', { defaultValue: 'This message cannot be used as a rewind point' });
+    return t('messages.revert.errorPointUnsupported', {
+      defaultValue: 'This message cannot be used as a rewind point',
+    });
   }
   if (raw.includes('REVERT_UNSUPPORTED')) {
     return t('messages.revert.errorUnsupported', { defaultValue: 'This agent does not support rewind' });

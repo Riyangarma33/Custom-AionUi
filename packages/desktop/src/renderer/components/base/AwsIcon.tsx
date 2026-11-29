@@ -19,11 +19,7 @@ export interface AwsIconProps {
  * Uses monochromatic currentColor matching all surrounding settings navigation icons
  * across light/dark themes, hover, and active states.
  */
-export const AwsIcon: React.FC<AwsIconProps> = ({
-  size = 16,
-  className,
-  fill = 'currentColor',
-}) => (
+export const AwsIcon: React.FC<AwsIconProps> = ({ size = 16, className, fill = 'currentColor' }) => (
   <svg
     width={size}
     height={size}

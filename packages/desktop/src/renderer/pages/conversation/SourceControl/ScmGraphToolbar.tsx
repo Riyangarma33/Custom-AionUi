@@ -56,11 +56,11 @@ export const ScmGraphToolbar: React.FC<ScmGraphToolbarProps> = ({
       <Menu.Item key='current'>
         <div className='flex items-center gap-6px text-12px'>
           <BranchTwo theme='outline' size='14' className='text-[var(--color-primary)] flex-shrink-0' />
-          <span className='font-medium text-t-primary'>{t('conversation.explorer.scm.currentBranch', 'Current Branch')}</span>
+          <span className='font-medium text-t-primary'>
+            {t('conversation.explorer.scm.currentBranch', 'Current Branch')}
+          </span>
           {currentBranch && (
-            <span className='text-t-secondary text-11px font-mono ms-auto flex-shrink-0 ps-6px'>
-              ({currentBranch})
-            </span>
+            <span className='text-t-secondary text-11px font-mono ms-auto flex-shrink-0 ps-6px'>({currentBranch})</span>
           )}
         </div>
       </Menu.Item>

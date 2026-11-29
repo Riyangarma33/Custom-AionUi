@@ -131,9 +131,7 @@ export const useConversationFolders = (conversations: TChatConversation[]): Conv
     if (typeof window === 'undefined') return;
     const unsubscribe = ipcBridge.conversation.listChanged.on((event) => {
       if (event.action !== 'deleted') return;
-      const deleted = conversationsRef.current.find(
-        (conversation) => conversation.id === event.conversation_id
-      );
+      const deleted = conversationsRef.current.find((conversation) => conversation.id === event.conversation_id);
       const workspace = deleted?.extra?.workspace;
       if (workspace) pendingDeletedWorkspacesRef.current.add(workspace);
     });
@@ -218,15 +216,12 @@ export const useConversationFolders = (conversations: TChatConversation[]): Conv
     [persist]
   );
 
-  const moveConversations = useCallback(
-    async (conversationIds: string[], group_id: string | null): Promise<number> => {
-      if (conversationIds.length === 0) return 0;
-      const changed = await assignConversationsToFolder(conversationIds, group_id);
-      if (changed > 0) emitter.emit('chat.history.refresh');
-      return changed;
-    },
-    []
-  );
+  const moveConversations = useCallback(async (conversationIds: string[], group_id: string | null): Promise<number> => {
+    if (conversationIds.length === 0) return 0;
+    const changed = await assignConversationsToFolder(conversationIds, group_id);
+    if (changed > 0) emitter.emit('chat.history.refresh');
+    return changed;
+  }, []);
 
   const renameWorkspaceFolders = useCallback(
     async (oldWorkspace: string, newWorkspace: string): Promise<boolean> => {

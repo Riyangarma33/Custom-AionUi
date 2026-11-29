@@ -152,10 +152,7 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
   return (
     <Modal
       title={
-        <div
-          className='overflow-hidden'
-          style={{ maxWidth: 'calc(min(100vw - 24px, 580px) - 96px)' }}
-        >
+        <div className='overflow-hidden' style={{ maxWidth: 'calc(min(100vw - 24px, 580px) - 96px)' }}>
           <span
             className='truncate block text-14px font-medium'
             title={
@@ -196,10 +193,7 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
             <Input placeholder='e.g. production-admin or AryaNoble - SFA' />
           </Form.Item>
 
-          <Form.Item
-            label={t('settings.awsAuthMethod', { defaultValue: 'Authentication Type' })}
-            field='authMethod'
-          >
+          <Form.Item label={t('settings.awsAuthMethod', { defaultValue: 'Authentication Type' })} field='authMethod'>
             <Select
               value={authMethod}
               onChange={(val) => setAuthMethod(val)}
@@ -260,7 +254,10 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
                 <div className='p-10px rounded-6px bg-[var(--color-fill-2)] border border-[var(--color-border-2)] text-12px mb-16px flex flex-col gap-4px'>
                   <div className='flex items-center gap-6px'>
                     <span className='text-t-secondary font-medium'>Portal URL:</span>
-                    <span className='font-mono text-primary truncate max-w-400px' title={selectedSessionData.sso_start_url}>
+                    <span
+                      className='font-mono text-primary truncate max-w-400px'
+                      title={selectedSessionData.sso_start_url}
+                    >
                       {selectedSessionData.sso_start_url}
                     </span>
                   </div>
@@ -305,9 +302,7 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
             >
               <Input
                 placeholder={
-                  profile?.login_session
-                    ? profile.login_session
-                    : 'Auto-populated by AWS CLI on first login'
+                  profile?.login_session ? profile.login_session : 'Auto-populated by AWS CLI on first login'
                 }
               />
             </Form.Item>
@@ -372,16 +367,10 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
 
           {/* Common Region and Output */}
           <div className='grid grid-cols-2 gap-12px'>
-            <Form.Item
-              label={t('settings.awsDefaultRegion', { defaultValue: 'Default Region' })}
-              field='region'
-            >
+            <Form.Item label={t('settings.awsDefaultRegion', { defaultValue: 'Default Region' })} field='region'>
               <Input placeholder='e.g. ap-southeast-1, us-east-1' />
             </Form.Item>
-            <Form.Item
-              label={t('settings.awsOutputFormat', { defaultValue: 'Output Format' })}
-              field='output'
-            >
+            <Form.Item label={t('settings.awsOutputFormat', { defaultValue: 'Output Format' })} field='output'>
               <Select
                 options={[
                   { value: 'json', label: 'json' },

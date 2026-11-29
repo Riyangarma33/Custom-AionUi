@@ -205,10 +205,7 @@ export const getNextFolderOrderKey = (catalog: ConversationFolder[], workspace: 
  * - A parent belonging to a different workspace is ignored (folders never span
  *   project groups).
  */
-const resolveEffectiveParentId = (
-  folder: ConversationFolder,
-  byId: Map<string, ConversationFolder>
-): string | null => {
+const resolveEffectiveParentId = (folder: ConversationFolder, byId: Map<string, ConversationFolder>): string | null => {
   const directParent = folder.parent_id;
   if (!directParent) return null;
   if (directParent === folder.group_id) return null;

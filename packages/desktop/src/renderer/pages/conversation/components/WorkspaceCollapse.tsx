@@ -64,10 +64,7 @@ const WorkspaceCollapse: React.FC<WorkspaceCollapseProps> = ({
       {!siderCollapsed && (
         <div
           ref={headerRef}
-          className={classNames(
-            stickyEnabled && 'sticky z-[9] bg-[var(--bg-2)]',
-            dropActive && 'rd-8px'
-          )}
+          className={classNames(stickyEnabled && 'sticky z-[9] bg-[var(--bg-2)]', dropActive && 'rd-8px')}
           style={
             stickyEnabled || dropActive
               ? {

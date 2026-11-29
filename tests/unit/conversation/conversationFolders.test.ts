@@ -249,11 +249,7 @@ describe('filterChangedMoveIds (P5 half 2 no-op guard)', () => {
     // All three already resolve to "no folder" (null), so a move to the root is a
     // no-op for each; a move into a real folder changes all of them.
     expect(filterChangedMoveIds(conversations, ['empty', 'number', 'null'], null)).toEqual([]);
-    expect(filterChangedMoveIds(conversations, ['empty', 'number', 'null'], 'g1')).toEqual([
-      'empty',
-      'number',
-      'null',
-    ]);
+    expect(filterChangedMoveIds(conversations, ['empty', 'number', 'null'], 'g1')).toEqual(['empty', 'number', 'null']);
   });
 
   it('keeps a move that clears an orphaned group_id (still a real write)', () => {

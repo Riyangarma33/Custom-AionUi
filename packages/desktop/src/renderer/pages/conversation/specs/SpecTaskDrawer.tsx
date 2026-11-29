@@ -18,12 +18,7 @@ interface SpecTaskDrawerProps {
   specId: string;
 }
 
-export const SpecTaskDrawer: React.FC<SpecTaskDrawerProps> = ({
-  visible,
-  onClose,
-  projectId,
-  specId,
-}) => {
+export const SpecTaskDrawer: React.FC<SpecTaskDrawerProps> = ({ visible, onClose, projectId, specId }) => {
   const { t } = useTranslation();
   const [spec, setSpec] = useState<SpecDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -64,11 +59,7 @@ export const SpecTaskDrawer: React.FC<SpecTaskDrawerProps> = ({
           <Spin loading />
         </div>
       ) : (
-        <SpecTaskBoard
-          projectId={projectId}
-          spec={spec}
-          onSpecUpdated={setSpec}
-        />
+        <SpecTaskBoard projectId={projectId} spec={spec} onSpecUpdated={setSpec} />
       )}
     </Drawer>
   );

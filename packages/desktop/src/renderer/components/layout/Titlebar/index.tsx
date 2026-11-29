@@ -425,7 +425,13 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
           'app-titlebar__brand--centered': layout?.isMobile || !location.pathname.match(/^\/(conversation|team)\//),
         })}
         aria-label={layout?.isMobile ? mobileCenterTitle : appTitle}
-        title={layout?.isMobile && location.pathname.match(/^\/conversation\//) ? undefined : (layout?.isMobile ? mobileCenterTitle : appTitle)}
+        title={
+          layout?.isMobile && location.pathname.match(/^\/conversation\//)
+            ? undefined
+            : layout?.isMobile
+              ? mobileCenterTitle
+              : appTitle
+        }
       >
         {layout?.isMobile &&
           (() => {

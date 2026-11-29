@@ -164,12 +164,7 @@ const AionrsChat: React.FC<{
             <MessageList className='flex-1' emptySlot={emptySlot} />
           </FlexFullContainer>
           <ConversationPlanBar conversation_id={conversation_id} />
-          {pendingRevert && (
-            <RevertDock
-              rolledBackCount={rolledBackCount}
-              onRestore={handleCancelRevert}
-            />
-          )}
+          {pendingRevert && <RevertDock rolledBackCount={rolledBackCount} onRestore={handleCancelRevert} />}
           <AionrsSendBox
             conversation_id={conversation_id}
             modelSelection={modelSelection}

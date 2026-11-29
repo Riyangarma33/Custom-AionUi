@@ -8,11 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Input, Message, Modal, Space, Spin, Typography } from '@arco-design/web-react';
 import { ArrowRightUp, Check, Close, Copy, Loading, Refresh } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
-import {
-  type AwsLoginJobStatus,
-  type AwsProfileSummary,
-  awsCliService,
-} from '@/renderer/services/awsCliService';
+import { type AwsLoginJobStatus, type AwsProfileSummary, awsCliService } from '@/renderer/services/awsCliService';
 
 interface AwsLoginModalProps {
   visible: boolean;
@@ -22,13 +18,7 @@ interface AwsLoginModalProps {
   onSuccess: () => void;
 }
 
-export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({
-  visible,
-  profile,
-  sessionTitle,
-  onClose,
-  onSuccess,
-}) => {
+export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({ visible, profile, sessionTitle, onClose, onSuccess }) => {
   const { t } = useTranslation();
   const [job, setJob] = useState<AwsLoginJobStatus | null>(null);
   const [loading, setLoading] = useState(false);
@@ -177,28 +167,21 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({
         <div className='flex justify-between items-center w-full gap-8px flex-wrap'>
           <div>
             {isJobActive && (
-              <Button
-                status='danger'
-                size='small'
-                loading={cancelling}
-                onClick={handleCancel}
-              >
+              <Button status='danger' size='small' loading={cancelling} onClick={handleCancel}>
                 {t('common.cancel', { defaultValue: 'Cancel Login' })}
               </Button>
             )}
           </div>
           <Space>
             {job?.state === 'failed' || job?.state === 'expired' || job?.state === 'cancelled' ? (
-              <Button
-                type='primary'
-                size='small'
-                onClick={() => profile && void startLoginFlow(profile.name)}
-              >
+              <Button type='primary' size='small' onClick={() => profile && void startLoginFlow(profile.name)}>
                 {t('common.retry', { defaultValue: 'Retry' })}
               </Button>
             ) : null}
             <Button size='small' onClick={onClose}>
-              {job?.state === 'success' ? t('common.done', { defaultValue: 'Done' }) : t('common.close', { defaultValue: 'Close' })}
+              {job?.state === 'success'
+                ? t('common.done', { defaultValue: 'Done' })
+                : t('common.close', { defaultValue: 'Close' })}
             </Button>
           </Space>
         </div>
@@ -221,8 +204,7 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({
             <Alert
               type='info'
               content={t('settings.awsSsoAlert', {
-                defaultValue:
-                  'Open the verification URL below in your browser and verify the displayed code matches.',
+                defaultValue: 'Open the verification URL below in your browser and verify the displayed code matches.',
               })}
             />
 
@@ -236,11 +218,7 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({
                     {job.verification_uri}
                   </span>
                   <Space size='mini' className='self-end sm:self-auto shrink-0'>
-                    <Button
-                      size='mini'
-                      icon={<Copy />}
-                      onClick={() => handleCopy(job.verification_uri!, 'URL')}
-                    >
+                    <Button size='mini' icon={<Copy />} onClick={() => handleCopy(job.verification_uri!, 'URL')}>
                       {t('common.copy', { defaultValue: 'Copy' })}
                     </Button>
                     <Button
@@ -309,11 +287,7 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({
                     {job.sign_in_url}
                   </span>
                   <Space size='mini'>
-                    <Button
-                      size='mini'
-                      icon={<Copy />}
-                      onClick={() => handleCopy(job.sign_in_url!, 'URL')}
-                    >
+                    <Button size='mini' icon={<Copy />} onClick={() => handleCopy(job.sign_in_url!, 'URL')}>
                       {t('common.copy', { defaultValue: 'Copy' })}
                     </Button>
                     <Button
@@ -341,12 +315,7 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({
                   onPressEnter={handleSubmitCode}
                   disabled={submittingCode}
                 />
-                <Button
-                  type='primary'
-                  loading={submittingCode}
-                  disabled={!authCode.trim()}
-                  onClick={handleSubmitCode}
-                >
+                <Button type='primary' loading={submittingCode} disabled={!authCode.trim()} onClick={handleSubmitCode}>
                   {t('common.submit', { defaultValue: 'Submit' })}
                 </Button>
               </div>

@@ -352,8 +352,8 @@ const ChatConversation: React.FC<{
             emptySlot={emptySlot}
             loadedSkills={(conversation.extra as { skills?: string[] } | undefined)?.skills}
             loadedMcpServers={
-              (conversation.extra as { mcp_server_ids?: string[]; mcp_servers?: string[] } | undefined)?.mcp_server_ids ??
-              (conversation.extra as { mcp_servers?: string[] } | undefined)?.mcp_servers
+              (conversation.extra as { mcp_server_ids?: string[]; mcp_servers?: string[] } | undefined)
+                ?.mcp_server_ids ?? (conversation.extra as { mcp_servers?: string[] } | undefined)?.mcp_servers
             }
             loadedMcpStatuses={
               (conversation.extra as { mcp_statuses?: IConversationMcpStatus[] } | undefined)?.mcp_statuses
