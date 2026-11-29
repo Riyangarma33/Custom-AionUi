@@ -21,6 +21,21 @@ const compiled = ts.transpileModule(source, {
 let payloads = [],
   events = [],
   storage = [];
+const folderExports = {};
+vm.runInNewContext(
+  ts.transpileModule(
+    fs.readFileSync(path.join(root, 'packages/desktop/src/renderer/pages/guid/utils/folderIntent.ts'), 'utf8'),
+    {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }
+  ).outputText,
+  { exports: folderExports }
+);
+const folders = [
+  { group_id: 'folder-1', workspace: '/folder-workspace', name: 'Test Folder' },
+  { group_id: 'second-folder', workspace: '/second', name: 'Second Folder' },
+];
+let successes = [];
 const mocks = {
   '@/common': {
     ipcBridge: {
@@ -38,7 +53,8 @@ const mocks = {
   '@/renderer/hooks/mcp/catalog': { toSessionMcpServer: (x) => x },
   '@/renderer/utils/emitter': { emitter: { emit: (...args) => events.push(args) } },
   '@/renderer/utils/workspace/workspaceHistory': { updateWorkspaceTime() {} },
-  '@arco-design/web-react': { Message: { warning() {}, error() {} } },
+  '@arco-design/web-react': { Message: { warning() {}, error() {}, success: (text) => successes.push(text) } },
+  '../utils/folderIntent': folderExports,
   react: { useCallback: (fn) => fn, useRef: (value) => ({ current: value }) },
   swr: { mutate: async () => {} },
   '@/renderer/pages/conversation/utils/conversationCreateError': { getConversationCreateErrorMessage: String },
@@ -61,7 +77,9 @@ vm.runInNewContext(compiled, {
         payloads = [];
         events = [];
         storage = [];
+        successes = [];
         const deps = {
+          folders,
           input: 'P7 source probe',
           files: [],
           dir,
@@ -71,7 +89,7 @@ vm.runInNewContext(compiled, {
           availableMcpServers: [],
           selectedMcpServerIds: [],
           navigate: async () => {},
-          t: (x) => x,
+          t: (key, options) => (options?.name ? `${key}:${options.name}` : key),
           localeKey: 'en-US',
           folderIntent: withIntent ? { workspace: '/folder-workspace', group_id: 'folder-1' } : undefined,
         };
@@ -81,6 +99,9 @@ vm.runInNewContext(compiled, {
         const belongs = withIntent && dir === '/folder-workspace';
         assert.equal(Object.hasOwn(payloads[0].extra, 'group_id'), belongs);
         if (belongs) assert.equal(payloads[0].extra.group_id, 'folder-1');
+        assert.equal(successes.length, belongs ? 1 : 0);
+        if (belongs) assert.equal(successes[0], 'conversation.history.createdInFolder:Test Folder');
+        assert.equal(Boolean(folderExports.resolveGuidFolder(deps.folderIntent, dir, folders)), belongs);
         assert.equal(
           events.some(([event]) => event === 'conversation.folder.reveal'),
           belongs
@@ -91,6 +112,62 @@ vm.runInNewContext(compiled, {
       }
     }
   }
+  let p8Checks = 0;
+  for (const backend of ['aionrs', 'claude']) {
+    for (const scenario of ['empty-input', 'deleted', 'foreign', 'renamed', 'failure', 'missing-id']) {
+      payloads = [];
+      events = [];
+      storage = [];
+      successes = [];
+      const catalog =
+        scenario === 'deleted'
+          ? []
+          : [
+              {
+                ...folders[0],
+                workspace: scenario === 'foreign' ? '/foreign' : '/folder-workspace',
+                name: scenario === 'renamed' ? 'Renamed Folder' : 'Test Folder',
+              },
+            ];
+      const deps = {
+        input: '',
+        files: [],
+        dir: '/folder-workspace',
+        folders: catalog,
+        folderIntent: { workspace: '/folder-workspace', group_id: 'folder-1' },
+        selectedAssistantId: `bare:${backend}`,
+        selectedAssistantBackend: backend,
+        current_model: { use_model: 'test' },
+        availableMcpServers: [],
+        navigate: async () => {},
+        t: (key, options) => (options?.name ? `${key}:${options.name}` : key),
+        localeKey: 'en-US',
+      };
+      const original = mocks['@/common'].ipcBridge.conversation.create.invoke;
+      if (scenario === 'failure')
+        mocks['@/common'].ipcBridge.conversation.create.invoke = async () => {
+          throw new Error('expected failure');
+        };
+      if (scenario === 'missing-id') mocks['@/common'].ipcBridge.conversation.create.invoke = async () => ({});
+      try {
+        if (scenario === 'failure')
+          await assert.rejects(exportsObject.useGuidSend(deps).handleSend(), /expected failure/);
+        else await exportsObject.useGuidSend(deps).handleSend();
+      } finally {
+        mocks['@/common'].ipcBridge.conversation.create.invoke = original;
+      }
+      const live = folderExports.resolveGuidFolder(deps.folderIntent, deps.dir, catalog);
+      const confirmed = ['empty-input', 'renamed'].includes(scenario);
+      assert.equal(successes.length, confirmed ? 1 : 0);
+      if (confirmed) assert.equal(successes[0], `conversation.history.createdInFolder:${live.name}`);
+      if (payloads.length) assert.equal(payloads[0].extra.group_id, live?.group_id);
+      assert.equal(storage.length, 0, 'empty input never stashes a first message');
+      p8Checks++;
+    }
+  }
+  console.log(
+    `PASS: ${p8Checks} P8 empty-input/catalog/rename/failure/confirmation cases; chip and payload share the real resolver.`
+  );
   // Exercise the real input hook with passive effects deliberately withheld.
   // This minimal state runner is not React/DOM verification; it proves the
   // navigation→send boundary without depending on scheduler timing.
@@ -154,6 +231,7 @@ vm.runInNewContext(compiled, {
       files: [],
       dir: input.dir,
       folderIntent: input.folderIntent,
+      folders,
       selectedAssistantId: 'bare:claude',
       selectedAssistantBackend: 'claude',
       availableMcpServers: [],

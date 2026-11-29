@@ -43,6 +43,7 @@ type GuidInputCardProps = {
 
   // Workspace
   workspaceDir: string;
+  destinationFolderName?: string;
   onSelectWorkspace: (dir: string) => void;
   onClearWorkspace: () => void;
 };
@@ -67,6 +68,7 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
   actionRow,
   slashCommandMenu,
   workspaceDir,
+  destinationFolderName,
   onSelectWorkspace,
   onClearWorkspace,
 }) => {
@@ -152,6 +154,7 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
       </div>
       <GuidWorkspaceFootnote
         workspaceDir={workspaceDir}
+        destinationFolderName={destinationFolderName}
         onSelectWorkspace={onSelectWorkspace}
         onClearWorkspace={onClearWorkspace}
       />

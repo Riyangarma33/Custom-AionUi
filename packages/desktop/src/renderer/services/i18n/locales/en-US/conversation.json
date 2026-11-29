@@ -20,6 +20,8 @@
     "skillsMarketDetails": "View More >>"
   },
   "history": {
+    "createdInFolder": "Created in \"{{name}}\"",
+    "folderDestination": "Destination folder: {{name}}",
     "newConversationInFolder": "New chat in this folder",
     "recents": "Recents",
     "noHistory": "No chat history",

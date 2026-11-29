@@ -20,6 +20,8 @@
     "skillsMarketDetails": "详情 >>"
   },
   "history": {
+    "createdInFolder": "已在“{{name}}”中创建对话",
+    "folderDestination": "目标文件夹：{{name}}",
     "newConversationInFolder": "在此文件夹中新建对话",
     "recents": "最近",
     "noHistory": "暂无对话历史",

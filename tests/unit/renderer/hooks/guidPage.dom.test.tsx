@@ -9,6 +9,10 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LayoutContext } from '@/renderer/hooks/context/LayoutContext';
 
+vi.mock('@/renderer/hooks/context/ConversationHistoryContext', () => ({
+  useConversationHistoryContext: () => ({ conversationFolders: { folders: [] } }),
+}));
+
 const {
   modelSelectionMock,
   agentSelectionMock,

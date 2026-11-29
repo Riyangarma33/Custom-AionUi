@@ -27,6 +27,8 @@ import { useGuidAssistantSelection } from './hooks/useGuidAssistantSelection';
 import { useGuidInput } from './hooks/useGuidInput';
 import { useGuidModelSelection } from './hooks/useGuidModelSelection';
 import { useGuidSend } from './hooks/useGuidSend';
+import { useConversationHistoryContext } from '@/renderer/hooks/context/ConversationHistoryContext';
+import { resolveGuidFolder } from './utils/folderIntent';
 import { useTypewriterPlaceholder } from './hooks/useTypewriterPlaceholder';
 import { ensureBackendMcpCatalog } from '@/renderer/hooks/mcp/catalog';
 import { resolveGuidAssistantDefaults } from './utils/assistantDefaults';
@@ -264,6 +266,9 @@ const GuidPage: React.FC = () => {
     [slashController.filteredCommands, slashController.query]
   );
 
+  const { conversationFolders } = useConversationHistoryContext();
+  const destinationFolder = resolveGuidFolder(guidInput.folderIntent, guidInput.dir, conversationFolders.folders);
+
   const send = useGuidSend({
     // Input state
     input: guidInput.input,
@@ -272,6 +277,7 @@ const GuidPage: React.FC = () => {
     setFiles: guidInput.setFiles,
     dir: guidInput.dir,
     folderIntent: guidInput.folderIntent,
+    folders: conversationFolders.folders,
     // HashRouter updates browser history before React commits its location.
     // Compare identity only: never use history.usr as workspace/folder data.
     isNavigationCurrent: () => (window.history.state?.key ?? 'default') === location.key,
@@ -736,6 +742,7 @@ const GuidPage: React.FC = () => {
             actionRow={actionRowNode}
             slashCommandMenu={slashCommandMenuNode}
             workspaceDir={guidInput.dir}
+            destinationFolderName={destinationFolder?.name}
             onSelectWorkspace={(dir) => guidInput.setDir(dir)}
             onClearWorkspace={() => guidInput.setDir('')}
           />

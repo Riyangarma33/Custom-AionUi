@@ -16,6 +16,7 @@ import styles from '../index.module.css';
 
 type GuidWorkspaceFootnoteProps = {
   workspaceDir: string;
+  destinationFolderName?: string;
   onSelectWorkspace: (dir: string) => void;
   onClearWorkspace: () => void;
 };
@@ -50,6 +51,7 @@ const PlusIcon = () => (
 
 const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
   workspaceDir,
+  destinationFolderName,
   onSelectWorkspace,
   onClearWorkspace,
 }) => {
@@ -274,6 +276,18 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
           </button>
           {dropdownEl}
         </>
+      )}
+      {destinationFolderName !== undefined && (
+        <span
+          className={styles.folderDestinationPill}
+          role='note'
+          aria-label={t('conversation.history.folderDestination', { name: destinationFolderName })}
+          title={destinationFolderName}
+          data-testid='guid-folder-destination'
+        >
+          <FolderIcon size={14} />
+          <span className={styles.workspacePillName}>{destinationFolderName}</span>
+        </span>
       )}
     </div>
   );

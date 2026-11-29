@@ -5,6 +5,8 @@
  */
 
 import { ipcBridge } from '@/common';
+import type { ConversationFolder } from '@/common/config/clientSettings';
+import { resolveGuidFolder } from '../utils/folderIntent';
 import { type ChatFileRef, chatFileRefPath } from '@/common/types/chatFile';
 import type { IMcpServer, TProviderWithModel } from '@/common/config/storage';
 import { toSessionMcpServer } from '@/renderer/hooks/mcp/catalog';
@@ -25,6 +27,7 @@ export type GuidSendDeps = {
   setFiles: React.Dispatch<React.SetStateAction<ChatFileRef[]>>;
   dir: string;
   folderIntent?: { workspace: string; group_id: string };
+  folders?: readonly ConversationFolder[];
   /** Reject handlers from a page whose router navigation has not committed yet. */
   isNavigationCurrent?: () => boolean;
   setDir: React.Dispatch<React.SetStateAction<string>>;
@@ -77,6 +80,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     setFiles,
     dir,
     folderIntent,
+    folders,
     isNavigationCurrent,
     setDir,
     setLoading,
@@ -112,7 +116,8 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
 
     const isCustomWorkspace = !!dir;
     const finalWorkspace = dir || '';
-    const groupId = folderIntent?.workspace === finalWorkspace ? folderIntent?.group_id : undefined;
+    const folder = resolveGuidFolder(folderIntent, finalWorkspace, folders);
+    const groupId = folder?.group_id;
 
     const assistantConversationId = selectedAssistantId;
     const assistantBackend = selectedAssistantBackend;
@@ -217,7 +222,10 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
           ]);
         }
 
-        if (groupId) emitter.emit('conversation.folder.reveal', { groupId, workspace: finalWorkspace });
+        if (folder && groupId) {
+          emitter.emit('conversation.folder.reveal', { groupId, workspace: finalWorkspace });
+          Message.success(t('conversation.history.createdInFolder', { name: folder.name }));
+        }
         emitter.emit('chat.history.refresh');
 
         // Empty input = "start chat": create the conversation but do not stash an
@@ -273,7 +281,10 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
         ]);
       }
 
-      if (groupId) emitter.emit('conversation.folder.reveal', { groupId, workspace: finalWorkspace });
+      if (folder && groupId) {
+        emitter.emit('conversation.folder.reveal', { groupId, workspace: finalWorkspace });
+        Message.success(t('conversation.history.createdInFolder', { name: folder.name }));
+      }
       emitter.emit('chat.history.refresh');
 
       // Empty input = "start chat": create the conversation but do not stash an
@@ -297,6 +308,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     files,
     dir,
     folderIntent,
+    folders,
     isNavigationCurrent,
     selectedAssistantId,
     selectedAssistantBackend,

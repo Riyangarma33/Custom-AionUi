@@ -5,6 +5,7 @@
  */
 
 import { act, renderHook } from '@testing-library/react';
+import { Message } from '@arco-design/web-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IMcpServer } from '@/common/config/storage';
 import { emitter } from '@/renderer/utils/emitter';
@@ -40,6 +41,7 @@ vi.mock('@/renderer/utils/workspace/workspaceHistory', () => ({
 vi.mock('@arco-design/web-react', () => ({
   Message: {
     warning: vi.fn(),
+    success: vi.fn(),
     error: vi.fn(),
   },
 }));
@@ -50,6 +52,9 @@ const createDeps = (): GuidSendDeps => ({
   files: [],
   setFiles: vi.fn(),
   dir: '',
+  folders: [
+    { group_id: 'folder-1', workspace: '/folder-workspace', name: 'Test Folder', parent_id: null, order_key: 0 },
+  ],
   setDir: vi.fn(),
   setLoading: vi.fn(),
   loading: false,
@@ -78,6 +83,7 @@ const createDeps = (): GuidSendDeps => ({
 describe('useGuidSend', () => {
   beforeEach(() => {
     vi.mocked(emitter.emit).mockClear();
+    vi.mocked(Message.success).mockClear();
     createConversationInvokeMock.mockReset();
     createConversationInvokeMock.mockResolvedValue({ id: 'conv-1' });
     swrMutateMock.mockReset();
@@ -127,14 +133,60 @@ describe('useGuidSend', () => {
       const payload = createConversationInvokeMock.mock.calls[0][0];
       expect(payload.extra.workspace).toBe(dir);
       if (belongs) {
+        expect(deps.t).toHaveBeenCalledWith('conversation.history.createdInFolder', { name: 'Test Folder' });
+        expect(Message.success).toHaveBeenCalledWith('conversation.history.createdInFolder');
         expect(payload.extra.group_id).toBe('folder-1');
         expect(emitter.emit).toHaveBeenCalledWith('conversation.folder.reveal', {
           groupId: 'folder-1',
           workspace: '/folder-workspace',
         });
       } else {
+        expect(Message.success).not.toHaveBeenCalled();
         expect(payload.extra).not.toHaveProperty('group_id');
         expect(emitter.emit).not.toHaveBeenCalledWith('conversation.folder.reveal', expect.anything());
+      }
+    });
+  });
+
+  describe.each(['aionrs', 'claude'])('folder confirmation (%s)', (backend) => {
+    it.each(['', 'hello'])('confirms a filed create with input %j', async (input) => {
+      const deps = createDeps();
+      deps.current_model = { use_model: 'test' } as never;
+      Object.assign(deps, {
+        input,
+        dir: '/folder-workspace',
+        selectedAssistantBackend: backend,
+        folderIntent: { workspace: '/folder-workspace', group_id: 'folder-1' },
+      });
+      const { result } = renderHook(() => useGuidSend(deps));
+      await act(async () => {
+        await result.current.handleSend();
+      });
+      expect(Message.success).toHaveBeenCalledTimes(1);
+      expect(deps.t).toHaveBeenCalledWith('conversation.history.createdInFolder', { name: 'Test Folder' });
+    });
+
+    it.each(['deleted', 'foreign', 'no-intent', 'failure', 'missing-id'])('does not confirm %s', async (scenario) => {
+      const deps = createDeps();
+      deps.current_model = { use_model: 'test' } as never;
+      Object.assign(deps, {
+        dir: '/folder-workspace',
+        selectedAssistantBackend: backend,
+        folderIntent: { workspace: '/folder-workspace', group_id: 'folder-1' },
+      });
+      if (scenario === 'deleted') deps.folders = [];
+      if (scenario === 'foreign') deps.folders = deps.folders?.map((folder) => ({ ...folder, workspace: '/foreign' }));
+      if (scenario === 'no-intent') deps.folderIntent = undefined;
+      if (scenario === 'failure') createConversationInvokeMock.mockRejectedValueOnce(new Error('create failed'));
+      if (scenario === 'missing-id') createConversationInvokeMock.mockResolvedValueOnce({});
+      const { result } = renderHook(() => useGuidSend(deps));
+      await act(async () => {
+        if (scenario === 'failure') await expect(result.current.handleSend()).rejects.toThrow('create failed');
+        else await result.current.handleSend();
+      });
+      expect(Message.success).not.toHaveBeenCalled();
+      if (['deleted', 'foreign', 'no-intent'].includes(scenario)) {
+        expect(createConversationInvokeMock.mock.calls[0][0].extra).not.toHaveProperty('group_id');
       }
     });
   });
