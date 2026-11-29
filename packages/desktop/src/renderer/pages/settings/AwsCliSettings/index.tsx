@@ -98,12 +98,7 @@ function renderRoleTag(roleName?: string | null) {
   let color = 'gray';
   if (lower.includes('admin') || lower.includes('root')) {
     color = 'orangered';
-  } else if (
-    lower.includes('read') ||
-    lower.includes('ro') ||
-    lower.includes('view') ||
-    lower.includes('audit')
-  ) {
+  } else if (lower.includes('read') || lower.includes('ro') || lower.includes('view') || lower.includes('audit')) {
     color = 'green';
   } else if (lower.includes('rw') || lower.includes('write') || lower.includes('dev')) {
     color = 'arcoblue';
@@ -148,15 +143,18 @@ const AwsCliSettings: React.FC = () => {
     setLoading(true);
     try {
       const [rt, profs, sessions] = await Promise.all([
-        awsCliService.getRuntimeInfo().catch((e) => {
+        // Explicit return annotations: inside a `Promise.all` tuple the callback
+        // return type is circularly inferred, which trips noImplicitAny (TS7011).
+        // These are exactly the types the setters below expect.
+        awsCliService.getRuntimeInfo().catch((e): AwsRuntimeInfo | null => {
           console.error('Failed to get AWS runtime info:', e);
           return null;
         }),
-        awsCliService.getProfiles().catch((e) => {
+        awsCliService.getProfiles().catch((e): AwsProfileSummary[] => {
           console.error('Failed to get AWS profiles:', e);
           return [];
         }),
-        awsCliService.getSsoSessions().catch((e) => {
+        awsCliService.getSsoSessions().catch((e): AwsSsoSessionSummary[] => {
           console.error('Failed to get AWS SSO sessions:', e);
           return [];
         }),
@@ -211,9 +209,7 @@ const AwsCliSettings: React.FC = () => {
           `${profileName}: ${t('settings.awsIdentityValid', { defaultValue: 'Valid caller identity' })}${accountStr}`
         );
       } else if (res.status === 'expired') {
-        Message.warning(
-          `${profileName}: ${t('settings.awsIdentityExpired', { defaultValue: 'Credentials expired' })}`
-        );
+        Message.warning(`${profileName}: ${t('settings.awsIdentityExpired', { defaultValue: 'Credentials expired' })}`);
       } else {
         Message.error(
           `${profileName}: ${res.error_message || t('settings.awsIdentityFailed', { defaultValue: 'Identity check failed' })}`
@@ -230,9 +226,7 @@ const AwsCliSettings: React.FC = () => {
   const handleDeleteProfile = async (profileName: string) => {
     try {
       await awsCliService.deleteProfile(profileName);
-      Message.success(
-        t('settings.awsProfileDeleted', { defaultValue: 'Profile deleted successfully (backup saved)' })
-      );
+      Message.success(t('settings.awsProfileDeleted', { defaultValue: 'Profile deleted successfully (backup saved)' }));
       void loadData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -434,24 +428,10 @@ const AwsCliSettings: React.FC = () => {
         b.profiles.push(p);
       } else if (p.auth_method === 'console_login') {
         if (sourceParents.has(p.name)) {
-          const b = getBucket(
-            `console:${p.name}`,
-            `${p.name} (Console Login)`,
-            'console_login',
-            p.region,
-            null,
-            p
-          );
+          const b = getBucket(`console:${p.name}`, `${p.name} (Console Login)`, 'console_login', p.region, null, p);
           b.profiles.unshift(p);
         } else {
-          const b = getBucket(
-            'console:standalone',
-            'Console Login Sessions',
-            'console_login',
-            null,
-            null,
-            p
-          );
+          const b = getBucket('console:standalone', 'Console Login Sessions', 'console_login', null, null, p);
           b.profiles.push(p);
         }
       } else if (p.auth_method === 'assume_role' && p.source_profile) {
@@ -465,32 +445,16 @@ const AwsCliSettings: React.FC = () => {
         );
         b.profiles.push(p);
       } else if (p.auth_method === 'static_key') {
-        const b = getBucket(
-          'static:credentials',
-          'Static Access Keys',
-          'static_key',
-          null,
-          null,
-          p
-        );
+        const b = getBucket('static:credentials', 'Static Access Keys', 'static_key', null, null, p);
         b.profiles.push(p);
       } else {
-        const b = getBucket(
-          'other:profiles',
-          'Other Profiles',
-          'other',
-          null,
-          null,
-          p
-        );
+        const b = getBucket('other:profiles', 'Other Profiles', 'other', null, null, p);
         b.profiles.push(p);
       }
     }
 
     const rows: AwsProfileRow[] = [];
-    const sortedBuckets = Array.from(buckets.values()).sort(
-      (a, b) => b.profiles.length - a.profiles.length
-    );
+    const sortedBuckets = Array.from(buckets.values()).sort((a, b) => b.profiles.length - a.profiles.length);
 
     for (const b of sortedBuckets) {
       if (b.profiles.length === 0) continue;
@@ -538,10 +502,7 @@ const AwsCliSettings: React.FC = () => {
   }, [filteredProfiles, viewMode, profiles]);
 
   // All group keys for expand/collapse management
-  const allGroupKeys = useMemo(
-    () => treeData.filter((r) => r.isGroup).map((r) => r.key),
-    [treeData]
-  );
+  const allGroupKeys = useMemo(() => treeData.filter((r) => r.isGroup).map((r) => r.key), [treeData]);
 
   // Auto-expand groups when search is active; default collapsed on load for >10 profiles
   useEffect(() => {
@@ -683,12 +644,7 @@ const AwsCliSettings: React.FC = () => {
             </Menu.Item>
             <Menu.Item
               key='copy-cmd'
-              onClick={() =>
-                handleCopy(
-                  `aws sts get-caller-identity --profile "${record.name}"`,
-                  'AWS CLI command'
-                )
-              }
+              onClick={() => handleCopy(`aws sts get-caller-identity --profile "${record.name}"`, 'AWS CLI command')}
             >
               Copy aws sts command
             </Menu.Item>
@@ -754,9 +710,7 @@ const AwsCliSettings: React.FC = () => {
             <span className='text-t-secondary text-12px'>—</span>
           );
         }
-        return (
-          <span className='font-mono text-12px text-t-secondary whitespace-nowrap'>{record.region || '—'}</span>
-        );
+        return <span className='font-mono text-12px text-t-secondary whitespace-nowrap'>{record.region || '—'}</span>;
       },
     },
     {
@@ -796,11 +750,7 @@ const AwsCliSettings: React.FC = () => {
                   </Tooltip>
                 </div>
               )}
-              {record.sso_role_name && (
-                <div className='mt-2px'>
-                  {renderRoleTag(record.sso_role_name)}
-                </div>
-              )}
+              {record.sso_role_name && <div className='mt-2px'>{renderRoleTag(record.sso_role_name)}</div>}
             </div>
           );
         }
@@ -825,9 +775,7 @@ const AwsCliSettings: React.FC = () => {
               >
                 {record.role_arn || '—'}
               </span>
-              {record.source_profile && (
-                <span className='text-t-secondary text-11px'>via {record.source_profile}</span>
-              )}
+              {record.source_profile && <span className='text-t-secondary text-11px'>via {record.source_profile}</span>}
             </div>
           );
         }
@@ -906,11 +854,7 @@ const AwsCliSettings: React.FC = () => {
 
         return (
           <div className='flex items-center gap-4px flex-nowrap whitespace-nowrap'>
-            <Button
-              size='mini'
-              loading={testingRow[record.name]}
-              onClick={() => handleTestIdentity(record.name)}
-            >
+            <Button size='mini' loading={testingRow[record.name]} onClick={() => handleTestIdentity(record.name)}>
               {t('settings.awsTestIdentity', { defaultValue: 'Test' })}
             </Button>
 
@@ -1185,9 +1129,7 @@ const AwsCliSettings: React.FC = () => {
             columns={columns}
             data={treeData}
             expandedRowKeys={viewMode === 'tree' ? expandedKeys : undefined}
-            onExpandedRowsChange={
-              viewMode === 'tree' ? (keys) => setExpandedKeys(keys as string[]) : undefined
-            }
+            onExpandedRowsChange={viewMode === 'tree' ? (keys) => setExpandedKeys(keys as string[]) : undefined}
             indentSize={20}
             pagination={
               viewMode === 'flat'

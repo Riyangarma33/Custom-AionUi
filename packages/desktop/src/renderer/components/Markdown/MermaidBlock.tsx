@@ -76,7 +76,9 @@ const renderMermaid = (id: string, source: string, theme: 'light' | 'dark', font
     return mermaid.render(id, source);
   });
   // A malformed diagram must not poison later renders.
-  renderQueue = pending.catch(() => undefined);
+  // `void` annotation: the awaited value is irrelevant here, and leaving it
+  // unannotated infers `any` from mermaid's own render typings (TS7011).
+  renderQueue = pending.catch((): void => undefined);
   return pending;
 };
 
@@ -84,7 +86,9 @@ function MermaidBlock({ code, style, showOpenInPanelButton = true, enablePanZoom
   const { t } = useTranslation();
   const { openPreview } = usePreviewContext();
   const layout = useLayoutContext();
-  const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia?.('(max-width: 767px)').matches ?? false);
+  const [mobileViewport, setMobileViewport] = useState(
+    () => window.matchMedia?.('(max-width: 767px)').matches ?? false
+  );
   const isMobile = layout?.isMobile ?? mobileViewport;
   const fontSize = isMobile ? '14px' : '16px';
   // Resolve a real family, not "inherit": measurement happens under document.body,

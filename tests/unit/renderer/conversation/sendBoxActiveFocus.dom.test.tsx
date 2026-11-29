@@ -214,9 +214,21 @@ describe('SendBox active-controlled focus', () => {
     fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter', metaKey: true });
     expect(onSend).toHaveBeenCalledWith('mobile prompt message');
 
+    // SendBox sets `isLoading` on submit and clears it only in the promise's
+    // `finally`, so without settling the first send the second Enter is rejected by
+    // the "conversation in progress" guard (logged as blocked-while-loading).
+    await act(async () => {});
+
+    // SendBox clears the composer synchronously before awaiting `onSend` (see the
+    // "Clear input immediately" step in the submit path), so the box is empty now.
+    // Re-enter a prompt the way a user would, then exercise the Ctrl + Enter lane.
+    expect(textarea).toHaveValue('');
+    fireEvent.change(textarea, { target: { value: 'second mobile prompt' } });
+
     // Hardware keyboard on tablet/mobile: Ctrl + Enter submits prompt
     fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter', ctrlKey: true });
     expect(onSend).toHaveBeenCalledTimes(2);
+    expect(onSend).toHaveBeenLastCalledWith('second mobile prompt');
 
     layoutState.isMobile = false;
   });

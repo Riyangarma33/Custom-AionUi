@@ -20,6 +20,10 @@ type RuntimeSelectorPillProps = Omit<
   trailing?: React.ReactNode;
   loading?: boolean;
   disabled?: boolean;
+  // Public contract stays a React.MouseEvent for callers. Arco types its own
+  // handler as `(e: Event) => void`, which is looser than DOM reality (a Button
+  // click always delivers a MouseEvent), so the narrowing happens once inside the
+  // component rather than leaking Arco's loose signature into every consumer.
   onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   style?: React.CSSProperties;
 };
@@ -66,7 +70,7 @@ const RuntimeSelectorPill = React.forwardRef<React.ElementRef<typeof Button>, Ru
       shape='round'
       size='small'
       disabled={disabled}
-      onClick={onClick}
+      onClick={(event) => onClick?.(event as unknown as React.MouseEvent<HTMLElement>)}
       style={style}
     >
       <span className='flex items-center gap-6px min-w-0 leading-none'>

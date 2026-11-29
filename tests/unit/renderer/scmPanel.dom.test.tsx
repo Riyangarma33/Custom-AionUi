@@ -77,13 +77,40 @@ type PortSetup = {
 };
 
 const diffCalls: unknown[] = [];
+// Option-B sizes the section stack from the measured panel height. The shared dom
+// setup installs a no-op ResizeObserver, which would leave `stackPx` at 0 and clamp
+// every section to its minimum, so report a fixed stack height here and let the
+// real header/clamping arithmetic run.
+const STACK_PX = 800;
+class MeasuringResizeObserver {
+  private readonly callback: ResizeObserverCallback;
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
+  observe(target: Element): void {
+    this.callback(
+      [{ target, contentRect: { height: STACK_PX, width: 600 } } as unknown as ResizeObserverEntry],
+      this as unknown as ResizeObserver
+    );
+  }
+  unobserve(): void {}
+  disconnect(): void {}
+}
+global.ResizeObserver = MeasuringResizeObserver as unknown as typeof ResizeObserver;
+
+// Counts port traffic so "switching repos does not refetch" is a real assertion.
+const portCalls = { listRepositories: 0, subscribe: 0 };
 
 const installPort = (setup: PortSetup): void => {
   const port: ScmPort = {
-    listRepositories: async () => ({ repositories: setup.repositories ?? [] }),
-    subscribe: async (ids) => ({
-      statuses: ids.map((id) => setup.firstFrames?.[id]).filter((s): s is ScmStatus => Boolean(s)),
-    }),
+    listRepositories: async () => {
+      portCalls.listRepositories += 1;
+      return { repositories: setup.repositories ?? [] };
+    },
+    subscribe: async (ids) => {
+      portCalls.subscribe += 1;
+      return { statuses: ids.map((id) => setup.firstFrames?.[id]).filter((s): s is ScmStatus => Boolean(s)) };
+    },
     unsubscribe: () => {},
     status: async (id) => setup.firstFrames?.[id] ?? status(id, 1, []),
     diff: async (params) => {
@@ -99,6 +126,8 @@ beforeEach(() => {
   resetScmUiStoreForTest();
   localStorage.clear();
   diffCalls.length = 0;
+  portCalls.listRepositories = 0;
+  portCalls.subscribe = 0;
   openPreviewMock.mockClear();
 });
 
@@ -419,14 +448,33 @@ describe('ScmPanel multi-repo (top list + click to switch, D2丙)', () => {
     },
   });
 
-  it('lists every repo up top but renders only the selected one in the body (defaults to the first)', async () => {
+  // Option-B replaced the in-body repository list with a single chip in the top bar
+  // whose dropdown switches repos. These helpers drive that contract.
+  const repoChip = () => document.querySelector('[data-scm-top-repo-chip]') as HTMLElement;
+  const openRepoMenu = async (): Promise<void> => {
+    fireEvent.click(repoChip());
+    await waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+  };
+  const menuEntries = () => Array.from(document.querySelectorAll('[role="menuitem"]'));
+  const clickMenuEntry = (name: string): void => {
+    const entry = menuEntries().find((el) => el.textContent?.includes(name));
+    if (!entry) throw new Error(`No repository switcher entry for "${name}"`);
+    fireEvent.click(entry);
+  };
+
+  it('lists every repo in the top switcher but renders only the selected one in the body (defaults to the first)', async () => {
     installPort(twoRepos());
     render(<ScmPanel projectId='p1' />);
 
-    // The list carries one item per repo, and it is a list — not two stacked sections.
-    await waitFor(() => expect(document.querySelectorAll('[data-scm-repo-item]')).toHaveLength(2));
-    expect(document.querySelector('[data-scm-repo-list]')).not.toBeNull();
-    expect(screen.getByText('aion')).toBeInTheDocument();
+    await screen.findByText('a.ts');
+    // Exactly one chip names the selected repo; it is a switcher, not two stacked sections.
+    expect(document.querySelectorAll('[data-scm-top-repo-chip]')).toHaveLength(1);
+    expect(document.querySelector('[data-scm-top-repo-bar]')).not.toBeNull();
+    expect(repoChip()).toHaveAttribute('title', 'aion');
+
+    // The dropdown carries one entry per repo, including the other repo's name.
+    await openRepoMenu();
+    expect(menuEntries()).toHaveLength(2);
     expect(screen.getByText('shared-lib')).toBeInTheDocument();
 
     // Body shows only the first repo's changes — the second repo's file is not rendered.
@@ -435,18 +483,21 @@ describe('ScmPanel multi-repo (top list + click to switch, D2丙)', () => {
     expect(screen.queryByText('b.ts')).not.toBeInTheDocument();
   });
 
-  it('renders the OTHER repo after its list item is clicked — no refetch, pure switch', async () => {
+  it('renders the OTHER repo after its switcher entry is clicked — no refetch, pure switch', async () => {
     installPort(twoRepos());
     render(<ScmPanel projectId='p1' />);
     await screen.findByText('a.ts');
 
-    fireEvent.click(screen.getByText('shared-lib'));
+    await openRepoMenu();
+    clickMenuEntry('shared-lib');
 
     await screen.findByText('b.ts');
     expect(screen.queryByText('a.ts')).not.toBeInTheDocument();
     expect(document.querySelector('[data-scm-repo="scm:pe2"]')).not.toBeNull();
-    // The selected item is marked current.
-    expect(document.querySelector('[data-scm-repo-item="scm:pe2"]')?.getAttribute('aria-current')).toBe('true');
+    // The chip is the "current" marker in a switcher: it now names the selected repo.
+    expect(repoChip()).toHaveAttribute('title', 'shared-lib');
+    // Switching is pure state — no second discovery round-trip.
+    expect(portCalls.listRepositories).toBe(1);
   });
 
   it('falls back to the first repo when the SELECTED repo is removed (repositoriesChanged)', async () => {
@@ -455,24 +506,25 @@ describe('ScmPanel multi-repo (top list + click to switch, D2丙)', () => {
     await screen.findByText('a.ts');
 
     // Select the second repo, then have the backend drop it.
-    fireEvent.click(screen.getByText('shared-lib'));
+    await openRepoMenu();
+    clickMenuEntry('shared-lib');
     await screen.findByText('b.ts');
 
     applyScmNotification('scm/repositoriesChanged', { project_id: 'p1', removed: ['scm:pe2'] });
 
-    // Only one repo remains → the list disappears and the body lands on it.
+    // Only one repo remains → the switcher disappears and the body lands on it.
     await screen.findByText('a.ts');
     expect(screen.queryByText('b.ts')).not.toBeInTheDocument();
-    expect(document.querySelector('[data-scm-repo-list]')).toBeNull();
+    expect(document.querySelector('[data-scm-top-repo-bar]')).toBeNull();
   });
 
-  it('omits the repo list for a single-repo project and shows the changes directly', async () => {
+  it('omits the repo switcher for a single-repo project and shows the changes directly', async () => {
     installPort({ repositories: [repo()], firstFrames: { 'scm:pe1': status('scm:pe1', 1, [resource('a.ts')]) } });
     render(<ScmPanel projectId='p1' />);
 
     await screen.findByText('a.ts');
-    expect(document.querySelector('[data-scm-repo-list]')).toBeNull();
-    // The repo's own name is not shown anywhere for a single repo (no list, no header).
+    expect(document.querySelector('[data-scm-top-repo-bar]')).toBeNull();
+    // The repo's own name is not shown anywhere for a single repo (no switcher, no header).
     expect(screen.queryByText('aion')).not.toBeInTheDocument();
   });
 
@@ -495,11 +547,18 @@ describe('ScmPanel multi-repo (top list + click to switch, D2丙)', () => {
     });
     render(<ScmPanel projectId='p1' />);
 
-    await waitFor(() => expect(document.querySelectorAll('[data-scm-repo-item]')).toHaveLength(3));
-    expect(screen.getByText('My Frontend')).toBeInTheDocument(); // pe_name shown
-    expect(screen.queryByText('aion')).not.toBeInTheDocument(); // bare label hidden when pe_name exists
-    expect(screen.getByText('shared-lib')).toBeInTheDocument(); // missing pe_name → fallback to label
-    expect(screen.getByText('empty-name-repo')).toBeInTheDocument(); // empty-string pe_name → fallback to label
+    await screen.findByText('a.ts');
+    // The selected repo's chip uses pe_name, not its label.
+    expect(repoChip()).toHaveAttribute('title', 'My Frontend');
+
+    await openRepoMenu();
+    await waitFor(() => expect(menuEntries()).toHaveLength(3));
+    // Scope to the switcher entries: the selected repo's name also renders in the chip.
+    const entryTexts = menuEntries().map((el) => el.textContent ?? '');
+    expect(entryTexts.some((text) => text.includes('My Frontend'))).toBe(true); // pe_name shown
+    expect(entryTexts.some((text) => text.includes('aion'))).toBe(false); // bare label hidden when pe_name exists
+    expect(entryTexts.some((text) => text.includes('shared-lib'))).toBe(true); // missing pe_name → label fallback
+    expect(entryTexts.some((text) => text.includes('empty-name-repo'))).toBe(true); // empty pe_name → label fallback
   });
 });
 
@@ -707,55 +766,54 @@ describe('ScmPanel worktree aggregation in the Repositories section', () => {
     },
   });
 
-  it('nests the worktree row under its primary and exposes an expand toggle', async () => {
+  // Option-B lists worktrees directly inside the top repository switcher instead of
+  // a collapsible Repositories section, so the nesting contract is menu order plus the
+  // per-entry indent class. Helpers below read that contract through ARIA roles rather
+  // than Arco's internal class names.
+  const openSwitcher = async (): Promise<void> => {
+    fireEvent.click(document.querySelector('[data-scm-top-repo-chip]') as HTMLElement);
+    await waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
+  };
+  const switcherEntries = () => Array.from(document.querySelectorAll('[role="menuitem"]'));
+  const switcherNames = () => switcherEntries().map((el) => (el.textContent ?? '').replace(/\(.*\)$/, '').trim());
+
+  it('lists the worktree immediately after its primary in the repository switcher', async () => {
     installPort(worktreeWorkspace());
     render(<ScmPanel projectId='p1' />);
 
     await screen.findByText('a.ts');
-    expect(document.querySelector('[data-scm-repo-item="scm:pe1"]')).not.toBeNull();
-    expect(document.querySelector('[data-scm-repo-item="scm:pe1/feature"]')).not.toBeNull();
-    // Only the primary with children carries a toggle.
-    const toggle = document.querySelector('[data-scm-repo-toggle="scm:pe1"]');
-    expect(toggle).not.toBeNull();
-    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
-    expect(document.querySelector('[data-scm-repo-toggle="scm:pe2"]')).toBeNull();
+    await openSwitcher();
+    // A child worktree row must sit directly under its primary, not in a flat list.
+    expect(switcherNames()).toEqual(['core', 'feature', 'other']);
   });
 
-  it('gives a non-expandable repo a leading glyph slot so its name stays aligned', async () => {
+  it('indents the worktree entry so it reads as a child of its primary', async () => {
     installPort(worktreeWorkspace());
     render(<ScmPanel projectId='p1' />);
 
     await screen.findByText('a.ts');
-    // pe2 has no worktrees → no toggle button, but it must still occupy the same
-    // leading slot the toggle would, otherwise its name shifts a glyph-width left
-    // and misaligns with the expandable rows above it.
-    expect(document.querySelector('[data-scm-repo-toggle="scm:pe2"]')).toBeNull();
-    expect(document.querySelector('[data-scm-repo-glyph="scm:pe2"]')).not.toBeNull();
-    // The expandable primary uses the toggle for its slot, not the static glyph.
-    expect(document.querySelector('[data-scm-repo-glyph="scm:pe1"]')).toBeNull();
+    await openSwitcher();
+    const feature = switcherEntries().find((el) => el.textContent?.includes('feature'));
+    const primary = switcherEntries().find((el) => el.textContent?.includes('core'));
+    expect(feature?.querySelector('.ps-14px')).not.toBeNull(); // worktree carries the indent slot
+    expect(primary?.querySelector('.ps-14px')).toBeNull(); // primary sits at the outer level
   });
 
-  it('collapses and re-expands the worktree children via the toggle, and persists', async () => {
+  it('lists every worktree with no collapse affordance (Repositories section was retired)', async () => {
     installPort(worktreeWorkspace());
     render(<ScmPanel projectId='p1' />);
 
     await screen.findByText('a.ts');
-    const toggle = document.querySelector('[data-scm-repo-toggle="scm:pe1"]') as HTMLElement;
-
-    fireEvent.click(toggle);
-    await waitFor(() => expect(document.querySelector('[data-scm-repo-item="scm:pe1/feature"]')).toBeNull());
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    // Primary row itself stays.
-    expect(document.querySelector('[data-scm-repo-item="scm:pe1"]')).not.toBeNull();
-    // Collapse persisted for this project.
-    expect(localStorage.getItem('scm-ui:p1')).toContain('scm:pe1');
-
-    fireEvent.click(toggle);
-    await waitFor(() => expect(document.querySelector('[data-scm-repo-item="scm:pe1/feature"]')).not.toBeNull());
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    await openSwitcher();
+    // Pins the Option-B contract: worktrees are always visible in the switcher. If a
+    // collapse toggle is reintroduced, this test must be rewritten alongside it — the
+    // store's `setRepoWorktreesCollapsed` helper is currently unused by any component.
+    expect(switcherNames()).toContain('feature');
+    expect(document.querySelector('[role="menu"] [aria-expanded]')).toBeNull();
+    expect(localStorage.getItem('scm-ui:p1') ?? '').not.toContain('scm:pe1');
   });
 
-  it('selecting a nested worktree row switches the body to that worktree', async () => {
+  it('selecting a worktree entry switches the body to that worktree', async () => {
     installPort({
       repositories: [
         repo({ repo_id: 'scm:pe1', label: 'core', head: { name: 'main' } }),
@@ -776,12 +834,15 @@ describe('ScmPanel worktree aggregation in the Repositories section', () => {
     render(<ScmPanel projectId='p1' />);
 
     await screen.findByText('a.ts');
-    fireEvent.click(document.querySelector('[data-scm-repo-item="scm:pe1/feature"]') as HTMLElement);
+    await openSwitcher();
+    const worktreeEntry = switcherEntries().find((el) => el.textContent?.includes('feature'));
+    fireEvent.click(worktreeEntry as Element);
 
     await screen.findByText('wt.ts');
     expect(screen.queryByText('a.ts')).not.toBeInTheDocument();
     expect(document.querySelector('[data-scm-repo="scm:pe1/feature"]')).not.toBeNull();
-    expect(document.querySelector('[data-scm-repo-item="scm:pe1/feature"]')?.getAttribute('aria-current')).toBe('true');
+    // The chip is the switcher's "current" marker.
+    expect(document.querySelector('[data-scm-top-repo-chip]')).toHaveAttribute('title', 'feature');
   });
 
   it('renders an orphan worktree (primary out of view) flat at the outer level', async () => {
@@ -805,10 +866,11 @@ describe('ScmPanel worktree aggregation in the Repositories section', () => {
     render(<ScmPanel projectId='p1' />);
 
     await screen.findByText('a.ts');
-    // The orphan sits at the outer level with no parent toggle anywhere.
-    expect(document.querySelector('[data-scm-repo-item="scm:pe1/wt"]')).not.toBeNull();
-    expect(document.querySelector('[data-scm-repo-toggle]')).toBeNull();
-    expect(document.querySelector('[data-scm-repo-item="scm:pe1/wt"]')?.style.paddingLeft).toBe('');
+    await openSwitcher();
+    // The orphan is reachable and sits at the outer level (no indent slot).
+    expect(switcherNames()).toContain('stray');
+    const orphan = switcherEntries().find((el) => el.textContent?.includes('stray'));
+    expect(orphan?.querySelector('.ps-14px')).toBeNull();
   });
 });
 
@@ -852,7 +914,7 @@ describe('ScmPanel Changes section header consolidates actions (VS Code parity)'
   });
 });
 
-describe('ScmPanel bottom-anchored section stack', () => {
+describe('ScmPanel 2-section stack (Changes fills, Graph is sized)', () => {
   const twoRepos: ScmRepository[] = [
     repo(),
     repo({ repo_id: 'scm:pe2', root: { pe_id: 'pe2', relative_path: '' }, label: 'other' }),
@@ -862,53 +924,60 @@ describe('ScmPanel bottom-anchored section stack', () => {
     'scm:pe2': status('scm:pe2', 1, []),
   };
   const changesSlot = () => document.querySelector('[data-scm-section-slot="changes"]') as HTMLElement;
-  const repoSlot = () => document.querySelector('[data-scm-section-slot="repositories"]') as HTMLElement;
+  const graphSlot = () => document.querySelector('[data-scm-section-slot="graph"]') as HTMLElement;
+  // With the panel measured at 800px: headers 2*24 + 1 divider = 49, so the body
+  // space is 751 and the default graph body is clamp(round(800*0.42)) = 336.
+  const DEFAULT_GRAPH_SLOT_PX = 24 + 336;
 
-  it('bottom-anchors Changes with an explicit height while Repositories fills', async () => {
+  it('sizes the Graph section explicitly while Changes fills the rest', async () => {
     installPort({ repositories: twoRepos, firstFrames: twoRepoFrames });
     render(<ScmPanel projectId='p1' />);
 
     await screen.findByText('a.ts');
-    // Repositories is the filler (flex-1, no fixed height); Changes carries a height.
-    expect(repoSlot().className).toContain('flex-1');
-    expect(changesSlot().style.height).not.toBe('');
-    expect(changesSlot().className).not.toContain('flex-1');
-  });
-
-  it('honours a persisted Changes height', async () => {
-    installPort({ repositories: twoRepos, firstFrames: twoRepoFrames });
-    render(<ScmPanel projectId='p1' />);
-    await screen.findByText('a.ts');
-
-    act(() => setSectionHeight('changes', 150));
-    // Header (24) + stored body (150) = 174px, clamped only by the (unmeasured) panel.
-    await waitFor(() => expect(changesSlot().style.height).toBe('174px'));
-  });
-
-  it('makes Changes the filler when Repositories is collapsed (ignores its stored height)', async () => {
-    installPort({ repositories: twoRepos, firstFrames: twoRepoFrames });
-    render(<ScmPanel projectId='p1' />);
-    await screen.findByText('a.ts');
-
-    act(() => setSectionHeight('changes', 150));
-    act(() => setSectionCollapsed('repositories', true));
-
-    // Repositories collapsed to its header; Changes now flexes to fill and drops its height.
-    await waitFor(() => expect(repoSlot().className).toContain('flex-shrink-0'));
+    // Changes is the filler (flex-1, no fixed height); Graph carries the height.
     expect(changesSlot().className).toContain('flex-1');
     expect(changesSlot().style.height).toBe('');
+    expect(graphSlot().className).toContain('flex-shrink-0');
+    expect(graphSlot().style.height).toBe(`${DEFAULT_GRAPH_SLOT_PX}px`);
+  });
+
+  it('honours a persisted Graph height', async () => {
+    installPort({ repositories: twoRepos, firstFrames: twoRepoFrames });
+    render(<ScmPanel projectId='p1' />);
+    await screen.findByText('a.ts');
+
+    act(() => setSectionHeight('graph', 150));
+    // Header (24) + stored body (150) = 174px.
+    await waitFor(() => expect(graphSlot().style.height).toBe('174px'));
+  });
+
+  it('makes Graph the filler when Changes is collapsed (ignores its stored height)', async () => {
+    installPort({ repositories: twoRepos, firstFrames: twoRepoFrames });
+    render(<ScmPanel projectId='p1' />);
+    await screen.findByText('a.ts');
+
+    act(() => setSectionHeight('graph', 150));
+    await waitFor(() => expect(graphSlot().style.height).toBe('174px'));
+
+    act(() => setSectionCollapsed('changes', true));
+
+    // Changes collapses to its header; Graph now flexes to fill and drops its height.
+    await waitFor(() => expect(changesSlot().className).toContain('flex-shrink-0'));
+    expect(changesSlot().style.height).toBe('24px');
+    expect(graphSlot().className).toContain('flex-1');
+    expect(graphSlot().style.height).toBe('');
     // No divider once the section above is collapsed.
     expect(document.querySelector('[data-scm-section-divider]')).toBeNull();
   });
 
-  it('single-repo project: Changes fills (no repositories section to anchor against)', async () => {
+  it('keeps Changes filling and Graph sized for a single-repo project', async () => {
     installPort({ repositories: [repo()], firstFrames: { 'scm:pe1': status('scm:pe1', 1, [resource('a.ts')]) } });
     render(<ScmPanel projectId='p1' />);
 
     await screen.findByText('a.ts');
-    expect(repoSlot()).toBeNull();
     expect(changesSlot().className).toContain('flex-1');
     expect(changesSlot().style.height).toBe('');
+    expect(graphSlot().style.height).toBe(`${DEFAULT_GRAPH_SLOT_PX}px`);
   });
 
   it('applies the cumulative drag delta from the drag start, not just the last step', async () => {
@@ -916,8 +985,8 @@ describe('ScmPanel bottom-anchored section stack', () => {
     render(<ScmPanel projectId='p1' />);
     await screen.findByText('a.ts');
 
-    act(() => setSectionHeight('changes', 150));
-    await waitFor(() => expect(changesSlot().style.height).toBe('174px'));
+    act(() => setSectionHeight('graph', 150));
+    await waitFor(() => expect(graphSlot().style.height).toBe('174px'));
 
     const divider = document.querySelector('[data-scm-section-divider]') as HTMLElement;
     // Multi-step drag upward by 120px total. Each move must build on the height at
@@ -930,30 +999,29 @@ describe('ScmPanel bottom-anchored section stack', () => {
     fireEvent.pointerUp(divider, { clientY: 280 });
 
     // Body 150 + 120 = 270, slot = 24 header + 270 = 294px.
-    await waitFor(() => expect(changesSlot().style.height).toBe('294px'));
+    await waitFor(() => expect(graphSlot().style.height).toBe('294px'));
 
     // A second drag re-captures the base from the new height (no leakage of the old base).
     fireEvent.pointerDown(divider, { clientY: 300 });
     fireEvent.pointerMove(divider, { clientY: 320 });
     fireEvent.pointerMove(divider, { clientY: 340 });
     fireEvent.pointerUp(divider, { clientY: 340 });
-    // Dragged down 40px: 270 - 40 = 230 body → 24 + 230 = 254px.
-    await waitFor(() => expect(changesSlot().style.height).toBe('254px'));
+    // Dragged down 40px: 270 - 40 = 230 body -> 24 + 230 = 254px.
+    await waitFor(() => expect(graphSlot().style.height).toBe('254px'));
   });
 
-  it('double-clicking the divider clears the stored Changes height (reset to default)', async () => {
+  it('double-clicking the divider clears the stored Graph height (reset to default)', async () => {
     installPort({ repositories: twoRepos, firstFrames: twoRepoFrames });
     render(<ScmPanel projectId='p1' />);
     await screen.findByText('a.ts');
 
-    act(() => setSectionHeight('changes', 150));
-    await waitFor(() => expect(changesSlot().style.height).toBe('174px'));
+    act(() => setSectionHeight('graph', 150));
+    await waitFor(() => expect(graphSlot().style.height).toBe('174px'));
 
     fireEvent.doubleClick(document.querySelector('[data-scm-section-divider]') as HTMLElement);
 
-    // Stored override gone; height falls back to the panel-fraction default (240 fallback
-    // when the panel is unmeasured in jsdom) → 24 + 240 = 264px.
-    await waitFor(() => expect(changesSlot().style.height).toBe('264px'));
-    expect(localStorage.getItem('scm-ui:p1') ?? '').not.toContain('"changes":150');
+    // Stored override gone; height falls back to the panel-fraction default.
+    await waitFor(() => expect(graphSlot().style.height).toBe(`${DEFAULT_GRAPH_SLOT_PX}px`));
+    expect(localStorage.getItem('scm-ui:p1') ?? '').not.toContain('"graph":150');
   });
 });

@@ -41,12 +41,7 @@ const formatWorkflow = (workflow: string) => {
   }
 };
 
-export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
-  projectId,
-  specId,
-  onBack,
-  isMobile,
-}) => {
+export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({ projectId, specId, onBack, isMobile }) => {
   const { t } = useTranslation();
   const { mutate: globalMutate } = useSWRConfig();
   const { id: routeConvId } = useParams<{ id?: string }>();
@@ -66,14 +61,16 @@ export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
         spec_id: spec.summary.id,
         conversation_id: routeConvId,
       });
-      await ipcBridge.conversation.update.invoke({
-        id: routeConvId,
-        updates: {
-          extra: {
-            active_spec_id: spec.summary.id,
-          },
-        } as unknown as Partial<TChatConversation>,
-      }).catch(() => {});
+      await ipcBridge.conversation.update
+        .invoke({
+          id: routeConvId,
+          updates: {
+            extra: {
+              active_spec_id: spec.summary.id,
+            },
+          } as unknown as Partial<TChatConversation>,
+        })
+        .catch(() => {});
       setSpec(updated);
       void globalMutate(`project-specs/${projectId}`);
       void globalMutate(`header-spec/${projectId}/${spec.summary.id}`);
@@ -94,14 +91,16 @@ export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
         conversation_id: undefined,
       });
       if (prevLinkedId) {
-        await ipcBridge.conversation.update.invoke({
-          id: prevLinkedId,
-          updates: {
-            extra: {
-              active_spec_id: null,
-            },
-          } as unknown as Partial<TChatConversation>,
-        }).catch(() => {});
+        await ipcBridge.conversation.update
+          .invoke({
+            id: prevLinkedId,
+            updates: {
+              extra: {
+                active_spec_id: null,
+              },
+            } as unknown as Partial<TChatConversation>,
+          })
+          .catch(() => {});
       }
       setSpec(updated);
       void globalMutate(`project-specs/${projectId}`);
@@ -236,7 +235,7 @@ export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
           <span className='font-semibold text-13px text-t-primary truncate min-w-0 flex-1' title={spec.summary.title}>
             {spec.summary.title}
           </span>
-          <Tag size='mini' color={spec.summary.spec_type === 'bugfix' ? 'gold' : 'arcoblue'} className='shrink-0'>
+          <Tag size='small' color={spec.summary.spec_type === 'bugfix' ? 'gold' : 'arcoblue'} className='shrink-0'>
             {spec.summary.spec_type.toUpperCase()}
           </Tag>
         </div>
@@ -325,7 +324,9 @@ export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
                 icon={editMode ? <PreviewOpen theme='outline' size='13' /> : <Edit theme='outline' size='13' />}
                 onClick={() => setEditMode(!editMode)}
               >
-                {editMode ? t('common.preview', { defaultValue: 'Preview' }) : t('common.edit', { defaultValue: 'Edit' })}
+                {editMode
+                  ? t('common.preview', { defaultValue: 'Preview' })
+                  : t('common.edit', { defaultValue: 'Edit' })}
               </Button>
               {editMode && (
                 <Button
@@ -347,12 +348,7 @@ export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
       {/* Detail Tab Contents */}
       <div className='flex-1 min-h-0 overflow-y-auto'>
         {subTab === 'tasks' && (
-          <SpecTaskBoard
-            projectId={projectId}
-            spec={spec}
-            onSpecUpdated={setSpec}
-            isMobile={isMobile}
-          />
+          <SpecTaskBoard projectId={projectId} spec={spec} onSpecUpdated={setSpec} isMobile={isMobile} />
         )}
 
         {(subTab === 'requirements' || subTab === 'design') && (
@@ -378,7 +374,9 @@ export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
         {subTab === 'overview' && (
           <div className='p-10px flex flex-col gap-10px text-13px text-t-primary'>
             <div className='rounded-8px border border-[var(--bg-3)] bg-fill-0 p-10px flex flex-col gap-8px shadow-xs'>
-              <span className='font-semibold text-13px text-t-primary'>{t('specs.metadata', { defaultValue: 'Spec Metadata' })}</span>
+              <span className='font-semibold text-13px text-t-primary'>
+                {t('specs.metadata', { defaultValue: 'Spec Metadata' })}
+              </span>
 
               {/* Location */}
               <div className='flex flex-col gap-4px text-12px text-t-secondary'>
@@ -456,7 +454,10 @@ export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
                         <span>{t('specs.currentChat', { defaultValue: 'Current Chat' })}</span>
                       </Tag>
                     ) : spec.summary.linked_conversation_id ? (
-                      <span className='font-mono text-11px font-medium text-t-primary truncate max-w-100px' title={spec.summary.linked_conversation_id}>
+                      <span
+                        className='font-mono text-11px font-medium text-t-primary truncate max-w-100px'
+                        title={spec.summary.linked_conversation_id}
+                      >
                         {spec.summary.linked_conversation_id}
                       </span>
                     ) : (
@@ -464,7 +465,10 @@ export const SpecDetailPanel: React.FC<SpecDetailPanelProps> = ({
                     )}
 
                     {spec.summary.linked_conversation_id && (
-                      <Tooltip content={t('specs.unlinkChatTooltip', { defaultValue: 'Unlink from conversation' })} mini>
+                      <Tooltip
+                        content={t('specs.unlinkChatTooltip', { defaultValue: 'Unlink from conversation' })}
+                        mini
+                      >
                         <Button
                           type='text'
                           size='mini'

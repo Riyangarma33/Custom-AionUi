@@ -21,12 +21,7 @@ interface SpecTaskBoardProps {
   isMobile?: boolean;
 }
 
-export const SpecTaskBoard: React.FC<SpecTaskBoardProps> = ({
-  projectId,
-  spec,
-  onSpecUpdated,
-  isMobile,
-}) => {
+export const SpecTaskBoard: React.FC<SpecTaskBoardProps> = ({ projectId, spec, onSpecUpdated, isMobile }) => {
   const { t } = useTranslation();
   const { id: routeConvId } = useParams<{ id?: string }>();
   const activeConversationId = routeConvId || spec.summary.linked_conversation_id;
@@ -104,21 +99,21 @@ export const SpecTaskBoard: React.FC<SpecTaskBoardProps> = ({
     switch (status) {
       case 'completed':
         return (
-          <Tag color='green' size='mini' className='flex items-center gap-2px !px-4px'>
+          <Tag color='green' size='small' className='flex items-center gap-2px !px-4px'>
             <CheckOne theme='filled' size='11' />
             <span>{t('specs.statusDone', { defaultValue: 'DONE' })}</span>
           </Tag>
         );
       case 'in_progress':
         return (
-          <Tag color='arcoblue' size='mini' className='animate-pulse !px-4px'>
+          <Tag color='arcoblue' size='small' className='animate-pulse !px-4px'>
             {t('specs.statusInProgress', { defaultValue: 'IN PROGRESS' })}
           </Tag>
         );
       case 'todo':
       default:
         return (
-          <Tag color='gray' size='mini' className='!px-4px'>
+          <Tag color='gray' size='small' className='!px-4px'>
             {t('specs.statusTodo', { defaultValue: 'TODO' })}
           </Tag>
         );
@@ -166,14 +161,17 @@ export const SpecTaskBoard: React.FC<SpecTaskBoardProps> = ({
           const wavePercent = waveTotal > 0 ? Math.round((waveCompleted / waveTotal) * 100) : 0;
 
           return (
-            <div key={wave.number} className='rounded-8px border border-[var(--bg-3)] bg-fill-0 p-8px flex flex-col gap-6px'>
+            <div
+              key={wave.number}
+              className='rounded-8px border border-[var(--bg-3)] bg-fill-0 p-8px flex flex-col gap-6px'
+            >
               {/* Wave Header */}
               <div className='flex items-center justify-between gap-6px'>
                 <div className='flex items-center gap-6px min-w-0 flex-1'>
                   <span className='font-medium text-12px text-t-primary truncate' title={wave.title}>
                     {wave.title}
                   </span>
-                  <Tag size='mini' color={wavePercent === 100 ? 'green' : 'gray'} className='shrink-0'>
+                  <Tag size='small' color={wavePercent === 100 ? 'green' : 'gray'} className='shrink-0'>
                     {waveCompleted}/{waveTotal} · {wavePercent}%
                   </Tag>
                 </div>
@@ -220,15 +218,16 @@ export const SpecTaskBoard: React.FC<SpecTaskBoardProps> = ({
                             onChange={() => handleToggleTaskStatus(task)}
                             className='shrink-0'
                           />
-                          <span className='text-11px font-mono text-t-secondary font-semibold shrink-0'>
-                            {task.id}
-                          </span>
+                          <span className='text-11px font-mono text-t-secondary font-semibold shrink-0'>{task.id}</span>
                         </div>
 
                         <div className='flex items-center gap-4px shrink-0'>
                           {renderStatusBadge(task.status)}
                           {!isMobile && (
-                            <Tooltip content={t('specs.runTaskTooltip', { defaultValue: 'Send task prompt to chat' })} mini>
+                            <Tooltip
+                              content={t('specs.runTaskTooltip', { defaultValue: 'Send task prompt to chat' })}
+                              mini
+                            >
                               <Button
                                 type='text'
                                 size='mini'
@@ -256,7 +255,7 @@ export const SpecTaskBoard: React.FC<SpecTaskBoardProps> = ({
                         {task.refs && task.refs.length > 0 && (
                           <div className='flex items-center gap-4px flex-wrap mt-2px'>
                             {task.refs.map((r) => (
-                              <Tag key={r} size='mini' color='blue'>
+                              <Tag key={r} size='small' color='blue'>
                                 {r}
                               </Tag>
                             ))}

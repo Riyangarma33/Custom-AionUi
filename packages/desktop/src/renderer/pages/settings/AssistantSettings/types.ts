@@ -1,8 +1,10 @@
 import type { Assistant } from '@/common/types/agent/assistantTypes';
 import type { IMcpServer } from '@/common/config/storage';
 
-// Skill info type
-export type SkillSource = 'builtin' | 'custom' | 'cron' | 'extension';
+// Skill info type. `workspace` is project-level skills discovered by the backend
+// `GET /api/skills` payload and rendered by ConversationSkillsIndicator /
+// GuidActionRow, so it must stay in this union.
+export type SkillSource = 'builtin' | 'custom' | 'cron' | 'extension' | 'workspace';
 
 export type SkillInfo = {
   name: string;

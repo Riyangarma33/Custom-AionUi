@@ -291,7 +291,17 @@ export async function httpRequest<T>(
 
 type ProviderLike<Data, Params> = {
   provider: (handler: (params: Params) => Promise<Data>) => void;
-  invoke: Params extends undefined ? () => Promise<Data> : (params: Params) => Promise<Data>;
+  // The tuple wrapper keeps this conditional NON-distributive: without it a union
+  // like `{ workspace?: string } | undefined` split into a union of two signatures,
+  // and calling a function union intersects its parameters into the uninhabitable
+  // `void & { workspace?: string }`, which rejected every call site.
+  // Bridges whose Params still describes a required payload keep their mandatory
+  // parameter, so omitting a real argument remains a type error.
+  invoke: [Params] extends [undefined]
+    ? () => Promise<Data>
+    : undefined extends Params
+      ? (params?: Exclude<Params, undefined>) => Promise<Data>
+      : (params: Params) => Promise<Data>;
 };
 
 export function withResponseMap<Raw, Mapped, Params>(

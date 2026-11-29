@@ -47,9 +47,14 @@ vi.mock('@renderer/pages/conversation/PlanBar/usePlanRecovery', () => ({
   usePlanRecovery: () => {},
 }));
 
-vi.mock('@renderer/pages/conversation/Messages/hooks', () => {
+vi.mock('@renderer/pages/conversation/Messages/hooks', async (importOriginal) => {
+  // Partial mock: MessageList reads several exports from this module, so stubbing
+  // only a few left the rest undefined. Keep the real module and override just the
+  // cache hook and the context providers (which need no wrapping here).
+  const actual = await importOriginal<typeof import('@renderer/pages/conversation/Messages/hooks')>();
   const PassThrough: React.FC<{ children?: React.ReactNode }> = ({ children }) => <>{children}</>;
   return {
+    ...actual,
     __esModule: true,
     useMessageLstCache: () => {},
     MessageListProvider: PassThrough,

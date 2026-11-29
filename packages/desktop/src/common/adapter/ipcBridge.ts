@@ -995,7 +995,7 @@ export const fs = {
       is_custom: boolean;
       source: 'builtin' | 'custom' | 'cron' | 'extension' | 'workspace';
     }>,
-    { workspace?: string } | void
+    { workspace?: string } | undefined
   >((p) => (p && p.workspace ? `/api/skills?workspace=${encodeURIComponent(p.workspace)}` : '/api/skills')),
   materializeSkillsForAgent: httpPost<
     { skills: Array<{ name: string; source_path: string }> },

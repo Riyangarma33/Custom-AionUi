@@ -146,11 +146,7 @@ export const ScmPanel: React.FC<ScmPanelProps> = ({ projectId }) => {
     <div data-scm-panel className='h-full flex flex-col min-h-0'>
       {/* Top repository bar for multi-repo projects */}
       {multiRepo && (
-        <ScmTopRepoBar
-          repositories={view.repositories}
-          selectedRepo={selectedRepo}
-          onSelectRepo={setSelectedRepo}
-        />
+        <ScmTopRepoBar repositories={view.repositories} selectedRepo={selectedRepo} onSelectRepo={setSelectedRepo} />
       )}
       {/* Action-report banner */}
       {actions.report && (
@@ -209,15 +205,7 @@ const ScmSectionStack: React.FC<{
   }) => void;
   busy: boolean;
   failedRowKeys: string[];
-}> = ({
-  view,
-  ui,
-  selectedRepo,
-  onAction,
-  onSelectCommitDiff,
-  busy,
-  failedRowKeys,
-}) => {
+}> = ({ view, ui, selectedRepo, onAction, onSelectCommitDiff, busy, failedRowKeys }) => {
   const { t } = useTranslation();
   const changesCollapsed = ui.collapsed[SECTION_CHANGES] === true;
   const graphCollapsed = ui.collapsed[SECTION_GRAPH] === true;
@@ -301,15 +289,8 @@ const ScmSectionStack: React.FC<{
     <div data-scm-section-stack ref={stackRef} className='flex-1 min-h-0 flex flex-col overflow-hidden'>
       <div
         data-scm-section-slot={SECTION_CHANGES}
-        className={classNames(
-          'overflow-hidden flex flex-col',
-          changesIsFiller ? 'flex-1 min-h-0' : 'flex-shrink-0'
-        )}
-        style={
-          changesIsFiller
-            ? undefined
-            : { height: SECTION_HEADER_PX }
-        }
+        className={classNames('overflow-hidden flex flex-col', changesIsFiller ? 'flex-1 min-h-0' : 'flex-shrink-0')}
+        style={changesIsFiller ? undefined : { height: SECTION_HEADER_PX }}
       >
         <ScmSection
           id={SECTION_CHANGES}
@@ -332,10 +313,7 @@ const ScmSectionStack: React.FC<{
 
       <div
         data-scm-section-slot={SECTION_GRAPH}
-        className={classNames(
-          'overflow-hidden flex flex-col',
-          graphIsFiller ? 'flex-1 min-h-0' : 'flex-shrink-0'
-        )}
+        className={classNames('overflow-hidden flex flex-col', graphIsFiller ? 'flex-1 min-h-0' : 'flex-shrink-0')}
         style={
           graphIsFiller
             ? undefined
@@ -351,10 +329,7 @@ const ScmSectionStack: React.FC<{
           onToggleCollapsed={() => setSectionCollapsed(SECTION_GRAPH, !graphCollapsed)}
         >
           <div className='flex-1 min-h-0 overflow-hidden flex flex-col'>
-            <ScmGraphView
-              repo={selectedRepo}
-              onOpenFileDiff={onSelectCommitDiff}
-            />
+            <ScmGraphView repo={selectedRepo} onOpenFileDiff={onSelectCommitDiff} />
           </div>
         </ScmSection>
       </div>
@@ -485,10 +460,11 @@ const ActionReportSummary: React.FC<{
   report: ScmActionReport;
   onDismiss: () => void;
 }> = ({ report, onDismiss }) => (
-  <div
-    data-scm-action-report
-    className='flex items-center gap-6px text-12px min-w-0 flex-1 leading-18px py-2px'
-  >
+  // `data-scm-report` carries the tone so selectors can resolve the report by
+  // outcome (warning = partly happened, error = nothing happened). The Option-B
+  // layout rewrite renamed this to a valueless hook and broke every assertion
+  // that discriminates on tone.
+  <div data-scm-report={report.tone} className='flex items-center gap-6px text-12px min-w-0 flex-1 leading-18px py-2px'>
     <span className={`flex-shrink-0 font-medium ${reportToneClass(report.tone)}`}>●</span>
     <span className='truncate text-t-primary flex-1' title={report.message}>
       {report.message}
@@ -527,7 +503,7 @@ const ActionReportExtras: React.FC<{
           type='text'
           size='mini'
           disabled={busy}
-          data-scm-action-retry
+          data-scm-retry
           className='flex-shrink-0 !h-20px !px-6px !text-11px'
           onClick={onRetry}
         >

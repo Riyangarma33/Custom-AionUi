@@ -39,6 +39,11 @@ interface EventTypes {
   'conversation.deleted': [string]; // conversation_id
   // 打开会话技能与 MCP 设置弹窗 / Open session skills & MCP modal
   'conversation.openSkillsModal': [string | undefined]; // target conversation_id
+  // Prefill the Guid page composer from the Specs board / aionrs send box.
+  // Declared to match the emitted payload (`SpecTaskBoard.tsx`, `AionrsSendBox.tsx`).
+  // NOTE: no renderer listener consumes this event today — the wired lane is
+  // `sendbox.fill`. Kept typed (not deleted) so the emitters stay honest.
+  'guid.prefill': [{ prompt: string; autoSend: boolean }];
   // 预览面板事件 / Preview panel events
   'preview.open': [
     { content: string; contentType: PreviewContentType; metadata?: { title?: string; file_name?: string } },
@@ -63,6 +68,10 @@ interface EventTypes {
    * the send box of that conversation may react.
    */
   'sendbox.mention.session': [{ id: string; name: string }, string | undefined];
+  // Refresh the Specs explorer panel. Declared to match the payload-less emit in
+  // `ExplorerContainer.tsx`; no listener consumes it today (same caveat as
+  // `guid.prefill` above).
+  'specs.refresh': void;
 }
 
 export const emitter = new EventEmitter<EventTypes>();

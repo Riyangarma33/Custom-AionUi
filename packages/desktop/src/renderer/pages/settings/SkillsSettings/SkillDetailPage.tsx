@@ -36,7 +36,7 @@ interface SkillInfo {
   location: string;
   is_auto_inject: boolean;
   is_custom: boolean;
-  source?: 'builtin' | 'custom' | 'cron' | 'extension';
+  source?: 'builtin' | 'custom' | 'cron' | 'extension' | 'workspace';
 }
 
 const getAvatarColorClass = (name: string) => {

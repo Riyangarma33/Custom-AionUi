@@ -7,12 +7,17 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { EventEmitter } from 'events';
 import { SWRConfig } from 'swr';
 
 const conversationGetMock = vi.fn();
 const conversationUpdateMock = vi.fn();
-const emitterInstance = new EventEmitter();
+// `vi.mock` factories are hoisted above this file's imports, so the instance the
+// emitter factory closes over must be created with `vi.hoisted` — a plain
+// top-level `const` is still in its temporal dead zone when the factory runs.
+const { emitterInstance } = await vi.hoisted(async () => {
+  const { EventEmitter } = await import('events');
+  return { emitterInstance: new EventEmitter() };
+});
 
 vi.mock('@/common', () => ({
   ipcBridge: {
@@ -124,7 +129,10 @@ describe('MobileConversationBrand', () => {
 
     const input = screen.getByRole('textbox');
     fireEvent.change(input, { target: { value: 'Project Beta' } });
-    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+    // Arco's onPressEnter dispatches on `event.keyCode` (useKeyboardEvent checks
+    // `e.keyCode || e.which === 13`), not `event.key`; jsdom leaves keyCode 0
+    // unless it is set explicitly, so it must be passed here.
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13 });
 
     await waitFor(() => {
       expect(conversationUpdateMock).toHaveBeenCalledWith({
@@ -240,7 +248,10 @@ describe('MobileConversationBrand', () => {
     fireEvent.click(screen.getByTestId('mobile-conversation-brand-trigger'));
     const input = screen.getByRole('textbox');
     fireEvent.change(input, { target: { value: 'New Renamed Title' } });
-    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+    // Arco's onPressEnter dispatches on `event.keyCode` (useKeyboardEvent checks
+    // `e.keyCode || e.which === 13`), not `event.key`; jsdom leaves keyCode 0
+    // unless it is set explicitly, so it must be passed here.
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13 });
 
     await waitFor(() => {
       expect(screen.getByText('New Renamed Title')).toBeInTheDocument();

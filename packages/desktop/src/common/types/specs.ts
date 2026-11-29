@@ -85,7 +85,7 @@ export const getRelativeSpecPath = (summary: {
   id: string;
 }): string => {
   if (summary.directory_path) {
-    const matched = summary.directory_path.match(/\.(aion|kiro|specs)[\/\\].*$/);
+    const matched = summary.directory_path.match(/\.(aion|kiro|specs)[/\\].*$/);
     if (matched) return matched[0].replace(/\\/g, '/');
   }
   const loc = summary.location_type || 'aion';

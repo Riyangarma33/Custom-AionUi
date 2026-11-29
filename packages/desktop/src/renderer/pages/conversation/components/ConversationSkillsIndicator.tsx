@@ -48,10 +48,7 @@ type FilterTabKey = 'all' | 'skills' | 'mcp' | 'active';
  * restarts the cached agent runtime, so the change applies to the running
  * session while the chat history is kept.
  */
-const ConversationSkillsIndicator: React.FC<ConversationSkillsIndicatorProps> = ({
-  conversation,
-  triggerVisible,
-}) => {
+const ConversationSkillsIndicator: React.FC<ConversationSkillsIndicatorProps> = ({ conversation, triggerVisible }) => {
   const { t } = useTranslation();
   const layout = useLayoutContext();
   const isMobile = Boolean(layout?.isMobile);
@@ -67,7 +64,9 @@ const ConversationSkillsIndicator: React.FC<ConversationSkillsIndicatorProps> = 
   const [draftMcp, setDraftMcp] = useState<string[] | null>(null);
   const [draftSkills, setDraftSkills] = useState<string[] | null>(null);
 
-  const extra = ((conversation?.extra ?? {}) as ConversationBindingExtra) ?? {};
+  // `?? {}` guards the undefined-`conversation` case; a cast alone would leave
+  // `extra` undefined there and the `.mcp_server_ids` reads below would throw.
+  const extra = (conversation?.extra ?? {}) as ConversationBindingExtra;
   const currentMcpIds = useMemo(() => extra.mcp_server_ids ?? [], [extra.mcp_server_ids]);
   const currentSkills = useMemo(() => extra.skills ?? [], [extra.skills]);
   const teamId = extra.teamId;
@@ -81,13 +80,17 @@ const ConversationSkillsIndicator: React.FC<ConversationSkillsIndicatorProps> = 
     },
     { revalidateOnFocus: false, dedupingInterval: 5000 }
   );
-  const runtimeRestarting = runtimeStatus?.status === 'restarting';
+  // `ensureRuntime` returns `{ recovered, config_options, runtime }`; the restart
+  // state lives on `runtime.state` (snake_case wire values from the Rust
+  // `ConversationRuntimeStateKind`). Reading a top-level `status` was always
+  // undefined, so these guards never engaged.
+  const runtimeRestarting = runtimeStatus?.runtime?.state === 'restarting';
 
   // Read available MCP servers and skill catalog from system (cached, revalidated on focus)
   const { data: mcpServers, isLoading: isLoadingMcp } = useSWR('mcp-servers-list', () =>
     mcpService.listServers.invoke()
   );
-  const workspacePath = ((conversation?.extra as { workspace?: string } | undefined)?.workspace) ?? undefined;
+  const workspacePath = (conversation?.extra as { workspace?: string } | undefined)?.workspace ?? undefined;
   const { data: skillIndex, isLoading: isLoadingSkills } = useSWR(
     workspacePath ? `skills-index-list-${workspacePath}` : 'skills-index-list',
     () => ipcBridge.fs.listAvailableSkills.invoke(workspacePath ? { workspace: workspacePath } : undefined)
@@ -259,9 +262,7 @@ const ConversationSkillsIndicator: React.FC<ConversationSkillsIndicatorProps> = 
 
   const toggleSkill = (name: string) => {
     setDraftSkills(
-      draftSkillNames.includes(name)
-        ? draftSkillNames.filter((item) => item !== name)
-        : [...draftSkillNames, name]
+      draftSkillNames.includes(name) ? draftSkillNames.filter((item) => item !== name) : [...draftSkillNames, name]
     );
   };
 
@@ -446,10 +447,7 @@ const ConversationSkillsIndicator: React.FC<ConversationSkillsIndicatorProps> = 
                         key={tab.key}
                         type='button'
                         onClick={() => setActiveTab(tab.key)}
-                        className={classNames(
-                          styles.tabBtn,
-                          isSelected && styles.tabBtnActive
-                        )}
+                        className={classNames(styles.tabBtn, isSelected && styles.tabBtnActive)}
                       >
                         <span>{tab.label}</span>
                         <span className={styles.tabCount}>({tab.count})</span>
@@ -501,17 +499,16 @@ const ConversationSkillsIndicator: React.FC<ConversationSkillsIndicatorProps> = 
                                 <div
                                   key={server.id}
                                   onClick={() => toggleMcp(server.id)}
-                                  className={classNames(
-                                    styles.itemCard,
-                                    isEnabled && styles.itemCardActive
-                                  )}
+                                  className={classNames(styles.itemCard, isEnabled && styles.itemCardActive)}
                                   data-testid={`binding-row-mcp-${server.id}`}
                                 >
                                   <div className='flex items-start gap-10px min-w-0 flex-1'>
                                     <div
                                       className={classNames(
                                         'mt-2px shrink-0',
-                                        isEnabled ? 'text-primary' : 'text-t-secondary opacity-70 group-hover:opacity-100'
+                                        isEnabled
+                                          ? 'text-primary'
+                                          : 'text-t-secondary opacity-70 group-hover:opacity-100'
                                       )}
                                     >
                                       <Connection size={16} />
@@ -590,17 +587,16 @@ const ConversationSkillsIndicator: React.FC<ConversationSkillsIndicatorProps> = 
                                 <div
                                   key={skill.name}
                                   onClick={() => toggleSkill(skill.name)}
-                                  className={classNames(
-                                    styles.itemCard,
-                                    isEnabled && styles.itemCardActive
-                                  )}
+                                  className={classNames(styles.itemCard, isEnabled && styles.itemCardActive)}
                                   data-testid={`binding-row-skill-${skill.name}`}
                                 >
                                   <div className='flex items-start gap-10px min-w-0 flex-1'>
                                     <div
                                       className={classNames(
                                         'mt-2px shrink-0',
-                                        isEnabled ? 'text-primary' : 'text-t-secondary opacity-70 group-hover:opacity-100'
+                                        isEnabled
+                                          ? 'text-primary'
+                                          : 'text-t-secondary opacity-70 group-hover:opacity-100'
                                       )}
                                     >
                                       <Lightning size={16} />

@@ -60,6 +60,13 @@ vi.mock('@/renderer/hooks/context/LayoutContext', () => ({
   useLayoutContext: () => ({ isMobile: false }),
 }));
 
+// The legacy-runtime notice mounts through AionModal, which reads ThemeContext for
+// font scaling. Minimal stub (same approach as TaskDetailPage/FeedbackReportModal)
+// avoids pulling in the IPC-backed ThemeProvider.
+vi.mock('@/renderer/hooks/context/ThemeContext', () => ({
+  useThemeContext: () => ({ theme: 'light', fontScale: 1 }),
+}));
+
 vi.mock('@/renderer/pages/conversation/Preview', () => ({
   usePreviewContext: () => ({ openPreview: vi.fn() }),
 }));

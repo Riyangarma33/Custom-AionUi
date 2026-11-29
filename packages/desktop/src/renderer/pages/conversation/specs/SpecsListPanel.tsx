@@ -28,12 +28,13 @@ export const SpecsListPanel: React.FC<SpecsListPanelProps> = ({ projectId, isMob
   const [searchQuery, setSearchQuery] = useState('');
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
 
-  const { data: specs, isLoading, mutate } = useSWR(
-    projectId ? `project-specs/${projectId}` : null,
-    async () => {
-      return ipcBridge.project.specs.list.invoke({ project_id: projectId });
-    }
-  );
+  const {
+    data: specs,
+    isLoading,
+    mutate,
+  } = useSWR(projectId ? `project-specs/${projectId}` : null, async () => {
+    return ipcBridge.project.specs.list.invoke({ project_id: projectId });
+  });
 
   if (selectedSpecId) {
     return (
@@ -122,7 +123,9 @@ export const SpecsListPanel: React.FC<SpecsListPanelProps> = ({ projectId, isMob
             <span className='text-13px'>
               {searchQuery
                 ? t('specs.noMatchingSpecs', { defaultValue: 'No specifications match your search' })
-                : t('specs.emptyState', { defaultValue: 'No specifications yet. Create one to begin Spec-Driven Development.' })}
+                : t('specs.emptyState', {
+                    defaultValue: 'No specifications yet. Create one to begin Spec-Driven Development.',
+                  })}
             </span>
             {!searchQuery && (
               <Button type='outline' size='small' onClick={() => setIsNewModalOpen(true)}>
@@ -133,8 +136,7 @@ export const SpecsListPanel: React.FC<SpecsListPanelProps> = ({ projectId, isMob
         )}
 
         {filteredSpecs.map((spec) => {
-          const percent =
-            spec.total_tasks > 0 ? Math.round((spec.completed_tasks / spec.total_tasks) * 100) : 0;
+          const percent = spec.total_tasks > 0 ? Math.round((spec.completed_tasks / spec.total_tasks) * 100) : 0;
 
           return (
             <div
@@ -155,7 +157,7 @@ export const SpecsListPanel: React.FC<SpecsListPanelProps> = ({ projectId, isMob
                 <span className='font-medium text-13px text-t-primary truncate' title={spec.title}>
                   {spec.title}
                 </span>
-                <Tag size='mini' color={spec.spec_type === 'bugfix' ? 'gold' : 'arcoblue'} className='shrink-0'>
+                <Tag size='small' color={spec.spec_type === 'bugfix' ? 'gold' : 'arcoblue'} className='shrink-0'>
                   {spec.spec_type.toUpperCase()}
                 </Tag>
               </div>
@@ -163,9 +165,10 @@ export const SpecsListPanel: React.FC<SpecsListPanelProps> = ({ projectId, isMob
               {/* Progress & wave info */}
               <div className='flex items-center justify-between text-11px text-t-secondary'>
                 <span>
-                  {spec.completed_tasks}/{spec.total_tasks} {t('specs.tasksLabel', { defaultValue: 'tasks' })} ({percent}%)
+                  {spec.completed_tasks}/{spec.total_tasks} {t('specs.tasksLabel', { defaultValue: 'tasks' })} (
+                  {percent}%)
                 </span>
-                <Tag size='mini' color='blue' className='capitalize'>
+                <Tag size='small' color='blue' className='capitalize'>
                   {spec.current_phase}
                 </Tag>
               </div>
