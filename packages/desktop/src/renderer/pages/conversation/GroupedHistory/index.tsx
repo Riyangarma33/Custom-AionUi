@@ -9,6 +9,7 @@ import AionModal from '@/renderer/components/base/AionModal';
 import MobileActionSheet, { type MobileActionSheetEntry } from '@/renderer/components/chat/MobileActionSheet';
 import { useConversationHistoryContext } from '@/renderer/hooks/context/ConversationHistoryContext';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
+import { useDropdownFocus } from '@/renderer/hooks/useDropdownFocus';
 import { useCronJobsMap } from '@/renderer/pages/cron';
 import { restrictToVerticalAxis } from '@/renderer/utils/ui/dndModifiers';
 import { DndContext, DragOverlay, MeasuringStrategy, useDroppable } from '@dnd-kit/core';
@@ -47,17 +48,26 @@ type FolderModalState = {
 /**
  * A per-project drop target rendered through a render-prop so the droppable ref
  * can be attached to the project's sticky header only (not its whole subtree).
+ * Owns the per-project dropdown state/focus so hooks stay outside the group map.
  */
 const ProjectDrop: React.FC<{
   workspace: string;
-  children: (state: { setHeaderRef: (element: HTMLElement | null) => void; isOver: boolean }) => React.ReactNode;
+  children: (state: {
+    setHeaderRef: (element: HTMLElement | null) => void;
+    isOver: boolean;
+    menuVisible: boolean;
+    setMenuVisible: (visible: boolean) => void;
+    menuFocus: ReturnType<typeof useDropdownFocus>;
+  }) => React.ReactNode;
 }> = ({ workspace, children }) => {
+  const [menuVisible, setMenuVisible] = useState(false);
+  const menuFocus = useDropdownFocus(menuVisible, setMenuVisible);
   const dropData = useMemo(() => ({ type: 'project-root', workspace }), [workspace]);
   const { setNodeRef, isOver } = useDroppable({
     id: `project:${workspace}`,
     data: dropData,
   });
-  return <>{children({ setHeaderRef: setNodeRef, isOver })}</>;
+  return <>{children({ setHeaderRef: setNodeRef, isOver, menuVisible, setMenuVisible, menuFocus })}</>;
 };
 
 const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
@@ -85,7 +95,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
     if (!trigger?.isConnected) return;
     // Closing a modal leaves the hover-only chip display:none. Focus its row
     // first to activate focus-within before returning to the chip itself.
-    trigger.closest<HTMLElement>('[data-testid^="conversation-folder-row-"]')?.focus({ preventScroll: true });
+    trigger.closest<HTMLElement>('[data-testid^="conversation-folder-row-"], .workspace-header')?.focus({ preventScroll: true });
     trigger.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
@@ -773,11 +783,15 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
               {!collapsed && <SectionLabel sectionKey='projects' label={t('conversation.history.projectsSection')} />}
               {!collapsedSections.has('projects') &&
                 projectGroups.map((group) => {
-                  const projectMenu = (
+                  const projectMenu = (menuFocus: ReturnType<typeof useDropdownFocus>) => (
                     <Menu
+                      ref={menuFocus.popupRef}
+                      id={menuFocus.popupId}
+                      onKeyDown={menuFocus.onPopupKeyDown}
                       onClickMenuItem={(key) => {
                         if (key === 'newFolder') {
                           handleOpenCreateFolder(group.workspace);
+                          folderActionTrigger.current = menuFocus.triggerRef.current;
                         } else if (key === 'archive') {
                           handleArchiveProject(group.displayName, group.conversations);
                         }
@@ -799,7 +813,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
                   );
                   return (
                     <ProjectDrop key={group.workspace} workspace={group.workspace}>
-                      {({ setHeaderRef, isOver }) => (
+                      {({ setHeaderRef, isOver, menuVisible, setMenuVisible, menuFocus }) => (
                         <div className='min-w-0'>
                           <WorkspaceCollapse
                             expanded={expandedWorkspaces.includes(group.workspace)}
@@ -809,6 +823,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
                             stickyTop={28}
                             headerRef={setHeaderRef}
                             dropActive={isOver}
+                            headerAriaLabel={group.displayName}
                             header={
                               <span className='text-14px font-[500] truncate flex-1 text-t-primary min-w-0'>
                                 {group.displayName}
@@ -822,7 +837,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
                                     tabIndex={0}
                                     aria-label={t('conversation.history.newConversationInProject')}
                                     className={classNames(
-                                      'flex-center cursor-pointer transition-colors text-t-secondary hover:text-t-primary size-20px rd-4px sider-action-btn',
+                                      'flex-center cursor-pointer transition-colors text-t-secondary hover:text-t-primary size-20px rd-4px sider-action-btn sidebar-keyboard-action',
                                       isMobile ? 'flex' : 'hidden group-hover:flex',
                                       // P3: 20px chip → 36px hit box, grown away
                                       // from the `⋮` partner (styles/layout.css).
@@ -844,29 +859,35 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
                                   </span>
                                 </Tooltip>
                                 <Dropdown
-                                  droplist={projectMenu}
+                                  droplist={projectMenu(menuFocus)}
+                                  popupVisible={menuVisible}
+                                  onVisibleChange={setMenuVisible}
                                   trigger='click'
                                   position='br'
                                   getPopupContainer={() => document.body}
                                   unmountOnExit={false}
                                 >
                                   <span
+                                    ref={menuFocus.triggerRef}
                                     role='button'
                                     tabIndex={0}
+                                    aria-haspopup='menu'
+                                    aria-expanded={menuVisible}
+                                    aria-controls={menuVisible ? menuFocus.popupId : undefined}
                                     aria-label='Project actions'
                                     className={classNames(
-                                      'flex-center cursor-pointer transition-colors text-t-secondary hover:text-t-primary size-20px rd-4px sider-action-btn',
-                                      isMobile ? 'flex' : 'hidden group-hover:flex',
+                                      'flex-center cursor-pointer transition-colors text-t-secondary hover:text-t-primary size-20px rd-4px sider-action-btn sidebar-keyboard-action',
+                                      isMobile || menuVisible ? 'flex' : 'hidden group-hover:flex',
                                       // P3: 20px chip → 36px hit box, grown away
                                       // from the `+` partner (styles/layout.css).
                                       isMobile && 'sider-touch-hit sider-touch-hit--pair-end'
                                     )}
                                     onClick={(e) => e.stopPropagation()}
                                     onKeyDown={(e) => {
+                                      e.stopPropagation();
                                       if (e.key === 'Enter' || e.key === ' ') {
                                         e.preventDefault();
-                                        e.stopPropagation();
-                                        e.currentTarget.click();
+                                        setMenuVisible(true);
                                       }
                                     }}
                                   >

@@ -15,6 +15,8 @@ interface WorkspaceCollapseProps {
   onToggle: () => void;
   /** 折叠面板的标题 */
   header: React.ReactNode;
+  /** Accessible workspace name, independent of the rendered header slot. */
+  headerAriaLabel?: string;
   /** 折叠面板的内容 */
   children: React.ReactNode;
   /** 额外的类名 */
@@ -40,6 +42,7 @@ const WorkspaceCollapse: React.FC<WorkspaceCollapseProps> = ({
   expanded,
   onToggle,
   header,
+  headerAriaLabel,
   children,
   className,
   siderCollapsed = false,
@@ -63,20 +66,39 @@ const WorkspaceCollapse: React.FC<WorkspaceCollapseProps> = ({
           ref={headerRef}
           className={classNames(
             stickyEnabled && 'sticky z-[9] bg-[var(--bg-2)]',
-            dropActive && 'rd-8px ring-1 ring-inset ring-[rgb(var(--primary-6))]'
+            dropActive && 'rd-8px'
           )}
           style={
             stickyEnabled || dropActive
               ? {
                   ...(stickyEnabled ? { top: stickyTop ?? 0 } : {}),
-                  ...(dropActive ? { backgroundColor: 'rgba(var(--primary-6), 0.08)' } : {}),
+                  // Explicit shadow: the project's Uno `ring-1` token only sets
+                  // a color variable and does not generate a ring box-shadow.
+                  ...(dropActive
+                    ? {
+                        backgroundColor: 'rgba(var(--primary-6), 0.08)',
+                        boxShadow: 'inset 0 0 0 1px rgb(var(--primary-6))',
+                      }
+                    : {}),
                 }
               : undefined
           }
         >
           <div
-            className='flex items-center gap-8px h-34px ps-10px pe-8px cursor-pointer hover:bg-fill-3 rd-8px transition-colors min-w-0 group'
+            role='button'
+            tabIndex={0}
+            aria-label={headerAriaLabel}
+            aria-expanded={expanded}
+            className='workspace-header flex items-center gap-8px h-34px ps-10px pe-8px cursor-pointer hover:bg-fill-3 rd-8px transition-colors min-w-0 group'
             onClick={onToggle}
+            onKeyDown={(event) => {
+              // Descendant actions (including portaled menu items) own their keys.
+              if (event.target !== event.currentTarget) return;
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onToggle();
+              }
+            }}
           >
             <span className='size-22px flex items-center justify-center shrink-0 text-t-primary'>
               {expanded ? (

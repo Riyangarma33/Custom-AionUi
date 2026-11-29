@@ -51,6 +51,7 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
     await focused(popup.getByRole('menuitem').first());
     return popup;
   };
+  let projectHeader, originalProjectExpanded;
   let row, trigger, originalName, originalExpanded, renamed = false;
   let moveSubjectId, originalGroupId, needsMoveRestore = false;
   try {
@@ -69,6 +70,63 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
     originalName = await row.getAttribute('aria-label');
     originalExpanded = await row.getAttribute('aria-expanded');
     assert(['true', 'false'].includes(originalExpanded), 'folder toggle has aria-expanded');
+    // P6b: select the project containing the existing folder fixture. No new
+    // folders/chats are saved, and both collapse states are restored in finally.
+    projectHeader = row.locator('xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " workspace-collapse ")][1]')
+      .locator('.workspace-header');
+    // Anchor by the header's label before collapsing: the descendant folder
+    // fixture unmounts while collapsed and cannot remain the locator anchor.
+    const projectName = await projectHeader.getAttribute('aria-label');
+    assert(projectName, 'project header exposes its workspace name');
+    projectHeader = page.locator('.workspace-header').and(page.getByRole('button', { name: projectName, exact: true }));
+    originalProjectExpanded = await projectHeader.getAttribute('aria-expanded');
+    assert.equal(originalProjectExpanded, 'true', 'fixture project is expanded');
+    const projectPlus = projectHeader.getByRole('button', { name: 'New chat in this project', exact: true });
+    const projectTrigger = projectHeader.locator('[aria-label="Project actions"]');
+    await projectHeader.click(); await expanded(projectHeader, false);
+    await projectHeader.press('Enter'); await expanded(projectHeader, true);
+    await projectHeader.press('Space'); await expanded(projectHeader, false);
+    await projectHeader.press('Space'); await expanded(projectHeader, true);
+    await page.mouse.move(1800, 900);
+    // Shift+Tab from + reaches the header; the forward chain is header → + → ⋮.
+    await projectHeader.focus(); await page.keyboard.press('Tab'); await focused(projectPlus);
+    await page.keyboard.press('Shift+Tab'); await focused(projectHeader);
+    assert.notEqual(await projectHeader.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'header focus ring');
+    for (const chip of [projectPlus, projectTrigger]) {
+      assert.equal(await chip.evaluate(el => getComputedStyle(el).display), 'flex', 'focus-within reveals project chip without hover');
+    }
+    await page.screenshot({ path: path.join(OUT, '05-project-focus-reveal.png') });
+    await page.keyboard.press('Tab'); await focused(projectPlus);
+    await page.keyboard.press('Tab'); await focused(projectTrigger);
+    let projectPopup = await open(projectTrigger);
+    await focused(projectPopup.getByRole('menuitem', { name: 'New folder', exact: true }));
+    await page.keyboard.press('ArrowDown');
+    await focused(projectPopup.getByRole('menuitem', { name: 'Archive project', exact: true }));
+    await page.keyboard.press('Escape'); await expanded(projectTrigger, false);
+    await focused(projectTrigger); await expanded(projectHeader, true);
+    // Tab closes via the same shared hook (do not trap document traversal).
+    await open(projectTrigger); await page.keyboard.press('Tab'); await expanded(projectTrigger, false);
+    await expanded(projectHeader, true);
+    await projectHeader.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+    await focused(projectTrigger);
+    projectPopup = await open(projectTrigger);
+    await page.keyboard.press('Enter');
+    let createDialog = page.getByRole('dialog').filter({ hasText: 'New folder' });
+    await createDialog.waitFor(); await focused(createDialog.locator('input').first());
+    await expanded(projectHeader, true);
+    await page.keyboard.press('Escape'); await createDialog.waitFor({ state: 'hidden' });
+    await focused(projectTrigger); await expanded(projectHeader, true);
+    // Mouse parity and the portal-bubbled click guard (no redundant item halt).
+    await projectHeader.hover(); await projectTrigger.click(); await expanded(projectTrigger, true);
+    projectPopup = page.locator(`[id="${await projectTrigger.getAttribute('aria-controls')}"]`);
+    await projectPopup.getByRole('menuitem', { name: 'New folder', exact: true }).click();
+    createDialog = page.getByRole('dialog').filter({ hasText: 'New folder' });
+    await createDialog.waitFor(); await focused(createDialog.locator('input').first());
+    await expanded(projectHeader, true);
+    await createDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await createDialog.waitFor({ state: 'hidden' }); await focused(projectTrigger);
+    await expanded(projectHeader, true);
+    await page.screenshot({ path: path.join(OUT, '06-project-menu-return.png') });
     trigger = row.locator('[aria-haspopup="menu"]');
     await row.click();
     await expanded(row, originalExpanded !== 'true');
@@ -185,8 +243,9 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
     await page.keyboard.press('Escape'); await focused(trigger);
     assert.deepEqual(failures, [], 'console/network baseline only');
     fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ passed: true, failures, baselineConsole,
-      pendingSeparateChecks: ['P3 hit boxes --move', 'P5 API/DB', 'MCP keyboard walkthrough'] }, null, 2));
-    console.log(`PASS P6 keyboard contract; artifacts: ${OUT}`);
+      pendingSeparateChecks: ['P3 hit boxes --move', 'P5 API/DB + reverse folder-to-project-header pointer drop',
+        'MCP keyboard walkthrough + focused-header/dropActive screenshot', 'Project + click/Enter route parity'] }, null, 2));
+    console.log(`PASS P6/P6b keyboard contract; artifacts: ${OUT}`);
   } catch (error) {
     await page.screenshot({ path: path.join(OUT, 'failure.png') }).catch(() => {});
     fs.writeFileSync(path.join(OUT, 'failure.txt'), `${error.stack}\n${JSON.stringify(failures)}`);
@@ -203,6 +262,12 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
     if (row && originalExpanded != null && !renamed) {
       await page.keyboard.press('Escape').catch(() => {});
       if (await row.getAttribute('aria-expanded').catch(() => null) !== originalExpanded) await row.click().catch(() => {});
+    }
+    if (projectHeader && originalProjectExpanded != null) {
+      await page.keyboard.press('Escape').catch(() => {});
+      if (await projectHeader.getAttribute('aria-expanded').catch(() => null) !== originalProjectExpanded) {
+        await projectHeader.click().catch(() => {});
+      }
     }
     await browser.close();
   }
