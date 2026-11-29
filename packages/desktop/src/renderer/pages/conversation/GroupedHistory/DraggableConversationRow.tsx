@@ -37,6 +37,9 @@ const DraggableConversationRow: React.FC<ConversationRowProps> = (props) => {
       ref={setActivatorNodeRef}
       {...attributes}
       {...listeners}
+      // Folder dragging uses PointerSensor only; keyboard users have the move
+      // submenu. Do not insert an invisible, non-functional Tab stop before it.
+      tabIndex={-1}
       role='button'
       aria-label={t('conversation.history.dragToFolder')}
       data-testid={`conversation-folder-drag-handle-${props.conversation.id}`}

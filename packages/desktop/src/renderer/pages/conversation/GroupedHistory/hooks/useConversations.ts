@@ -224,6 +224,21 @@ export const useConversations = () => {
     });
   }, [timelineSections]);
 
+  // A successful explicit move is a new reveal intent, independent of the
+  // active-id guard above. Keep manual collapses intact on ordinary refetches
+  // and no-op/failed moves; only the move's destination is expanded.
+  const revealConversationFolder = useCallback((groupId: string, workspace: string) => {
+    setCollapsedSections((prev) => {
+      const folderKey = conversationFolderSectionKey(groupId);
+      if (!prev.has('projects') && !prev.has(folderKey)) return prev;
+      const next = new Set(prev);
+      next.delete('projects');
+      next.delete(folderKey);
+      return next;
+    });
+    setExpandedWorkspaces((prev) => (prev.includes(workspace) ? prev : [...prev, workspace]));
+  }, []);
+
   const handleToggleWorkspace = useCallback((workspace: string) => {
     setExpandedWorkspaces((prev) => {
       if (prev.includes(workspace)) {
@@ -247,5 +262,6 @@ export const useConversations = () => {
     handleToggleWorkspace,
     collapsedSections,
     toggleSection,
+    revealConversationFolder,
   };
 };

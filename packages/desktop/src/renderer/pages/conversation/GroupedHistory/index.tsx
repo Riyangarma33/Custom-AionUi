@@ -110,6 +110,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
     handleToggleWorkspace,
     collapsedSections,
     toggleSection,
+    revealConversationFolder,
   } = useConversations();
 
   const SectionLabel = useCallback(
@@ -219,12 +220,14 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
       if (changedIds.length === 0) return;
       const changed = await moveConversations(changedIds, groupId);
       if (changed > 0) {
+        const destination = groupId ? folderCatalog.find((folder) => folder.group_id === groupId) : undefined;
+        if (destination) revealConversationFolder(destination.group_id, destination.workspace);
         Message.success(t(groupId ? 'conversation.history.movedToFolder' : 'conversation.history.movedToProjectRoot'));
       } else {
         Message.error(t('conversation.history.moveFailed'));
       }
     },
-    [conversations, moveConversations, t]
+    [conversations, moveConversations, folderCatalog, revealConversationFolder, t]
   );
 
   const handleAssignToFolder = useCallback(

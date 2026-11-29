@@ -279,7 +279,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
               'absolute end-8px top-1/2 -translate-y-1/2 items-center justify-end !collapsed-hidden',
               {
                 flex: isMobile || menuVisible,
-                'hidden group-hover:flex': !isMobile && !menuVisible,
+                'hidden group-hover:flex sidebar-keyboard-action': !isMobile && !menuVisible,
               }
             )}
             onClick={(event) => {

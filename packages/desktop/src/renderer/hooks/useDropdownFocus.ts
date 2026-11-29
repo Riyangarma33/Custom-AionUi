@@ -48,12 +48,33 @@ export function useDropdownFocus(visible: boolean, onVisibleChange: (visible: bo
       triggerRef.current?.focus({ preventScroll: true });
       return;
     }
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
     const target = event.target as HTMLElement;
+    if (event.key === 'ArrowRight') {
+      const header = target.closest<HTMLElement>('[aria-haspopup="true"][aria-controls]');
+      const submenuId = header?.getAttribute('aria-controls');
+      if (submenuId) {
+        // Arco opens on Right in its own target handler, but leaves focus on
+        // the header. Follow only the popup owned by this header, not siblings.
+        requestAnimationFrame(() => {
+          if (!visible || !header?.isConnected || header.getAttribute('aria-expanded') !== 'true') return;
+          const first = document
+            .getElementById(submenuId)
+            ?.querySelector<HTMLElement>(
+              '[role="menuitem"]:not(.arco-dropdown-menu-disabled):not([aria-disabled="true"])'
+            );
+          if (first?.getClientRects().length && getComputedStyle(first).visibility !== 'hidden') first.focus();
+        });
+      }
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
     const menu = target.closest('[role="menu"]');
     if (!menu) return;
     // Stay in the active submenu; do not flatten sibling portaled menus.
-    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(
+    // Arco's SubMenu header is focusable but has no menuitem role. Include it
+    // or arrow traversal would skip the only keyboard move-to-folder entry.
+    const itemSelector = '[role="menuitem"], [aria-haspopup="true"][tabindex]';
+    const items = Array.from(menu.querySelectorAll<HTMLElement>(itemSelector)).filter(
       (item) =>
         item.closest('[role="menu"]') === menu &&
         item.getClientRects().length > 0 &&
@@ -62,7 +83,7 @@ export function useDropdownFocus(visible: boolean, onVisibleChange: (visible: bo
     );
     if (!items.length) return;
     event.preventDefault();
-    const index = items.indexOf(target.closest<HTMLElement>('[role="menuitem"]')!);
+    const index = items.indexOf(target.closest<HTMLElement>(itemSelector)!);
     const next =
       event.key === 'Home'
         ? 0

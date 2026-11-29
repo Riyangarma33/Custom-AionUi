@@ -18,6 +18,8 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const page = await context.newPage();
   const failures = [];
+  const baselineConsole = [];
+  let authenticated = false;
   page.on('pageerror', e => failures.push(String(e)));
   page.on('response', r => {
     const pathname = new URL(r.url()).pathname;
@@ -25,7 +27,12 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
       (pathname === '/api/auth/refresh' && r.status() === 415))) failures.push(`${r.status()} ${pathname}`);
   });
   page.on('console', m => {
-    if (m.type() === 'error' && !m.text().includes('Failed to load resource')) failures.push(m.text());
+    if (m.type() !== 'error' || m.text().includes('Failed to load resource')) return;
+    // Previously recorded login-redirect bootstrap abort, not a menu failure.
+    // Retain it in the report; never allowlist it after authentication.
+    if (!authenticated && m.text() === '[cron] Failed to repair cron job timezones during app bootstrap: TypeError: Failed to fetch') {
+      baselineConsole.push(m.text());
+    } else failures.push(m.text());
   });
   const focused = async locator => {
     await page.waitForFunction(el => el === document.activeElement, await locator.elementHandle());
@@ -45,6 +52,7 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
     return popup;
   };
   let row, trigger, originalName, originalExpanded, renamed = false;
+  let moveSubjectId, originalGroupId, needsMoveRestore = false;
   try {
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
@@ -57,6 +65,7 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
       ? page.getByTestId(`conversation-folder-row-${process.env.P6_FOLDER_ID}`)
       : page.locator('[data-testid^="conversation-folder-row-"]').first();
     await row.waitFor();
+    authenticated = true;
     originalName = await row.getAttribute('aria-label');
     originalExpanded = await row.getAttribute('aria-expanded');
     assert(['true', 'false'].includes(originalExpanded), 'folder toggle has aria-expanded');
@@ -104,17 +113,79 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
     // Conversation menu shares focus ownership and traversal.
     const convoTrigger = page.locator('[data-testid^="conversation-row-menu-"]').first();
     const convoRow = convoTrigger.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," conversation-item ")][1]');
-    await convoRow.focus(); await page.keyboard.press('Tab'); await focused(convoTrigger);
+    await page.mouse.move(1800, 900);
+    await convoRow.focus();
+    // Both the absolute wrapper AND its chip must reveal on focus-within.
+    // A pointer-only, opacity-zero drag handle must not intercept this Tab.
+    await page.keyboard.press('Tab');
+    await focused(convoTrigger);
     popup = await open(convoTrigger);
     await page.keyboard.press('ArrowDown'); await focused(popup.getByRole('menuitem').nth(1));
     await page.screenshot({ path: path.join(OUT, '03-conversation-open.png') });
     await page.keyboard.press('Escape'); await expanded(convoTrigger, false); await focused(convoTrigger);
+    // Move a real member out, collapse its folder, and keyboard-move it back.
+    // Use the folder's own member, not whichever project happens to sort first.
+    if (await row.getAttribute('aria-expanded') !== 'true') await row.press('Enter');
+    const member = row.locator('xpath=..').locator('[data-testid^="conversation-row-menu-"]').first();
+    assert(await member.count(), 'P6 test folder needs at least one member');
+    moveSubjectId = (await member.getAttribute('data-testid')).replace('conversation-row-menu-', '');
+    originalGroupId = (await row.getAttribute('data-testid')).replace('conversation-folder-row-', '');
+    const snapshot = async () => {
+      const response = await page.request.get(`${BASE}/api/conversations?limit=10000`);
+      assert(response.ok());
+      const json = await response.json();
+      const item = json.data.items.find(item => item.id === moveSubjectId);
+      assert(item, 'move subject exists');
+      return item;
+    };
+    const beforeMove = await snapshot();
+    assert.equal(beforeMove.extra.group_id, originalGroupId);
+    const keyboardMove = async label => {
+      const chip = page.getByTestId(`conversation-row-menu-${moveSubjectId}`);
+      const memberRow = page.locator(`[id="c-${moveSubjectId}"]`);
+      await page.mouse.move(1800, 900);
+      await memberRow.focus(); await page.keyboard.press('Tab'); await focused(chip);
+      const menu = await open(chip);
+      // Arco SubMenu's focusable header is not role=menuitem.
+      const submenu = menu.locator('[aria-haspopup="true"]').filter({ hasText: 'Move to folder' });
+      // Reach the submenu using arrows, not programmatic focus (its Arco
+      // header has aria-haspopup but no menuitem role).
+      for (let i = 0; i < 20 && !(await submenu.evaluate(el => el === document.activeElement)); i++) {
+        await page.keyboard.press('ArrowDown');
+      }
+      await focused(submenu); await page.keyboard.press('ArrowRight');
+      const submenuId = await submenu.getAttribute('aria-controls');
+      const flyout = page.locator(`[id="${submenuId}"]`);
+      const target = flyout.getByRole('menuitem', { name: label, exact: true });
+      await target.waitFor();
+      await focused(flyout.locator('[role="menuitem"]:not(.arco-dropdown-menu-disabled)').first());
+      for (let i = 0; i < 20 && !(await target.evaluate(el => el === document.activeElement)); i++) {
+        await page.keyboard.press('ArrowDown');
+      }
+      await focused(target); await page.keyboard.press('Enter');
+    };
+    needsMoveRestore = true;
+    await keyboardMove('Project root');
+    await page.getByText('Moved to project root', { exact: true }).waitFor();
+    await page.waitForFunction(id => document.querySelector(`[id="c-${id}"]`), moveSubjectId);
+    await row.press('Enter'); await expanded(row, false);
+    await keyboardMove(originalName);
+    await page.getByText('Moved to folder', { exact: true }).waitFor();
+    await expanded(row, true);
+    const restored = await snapshot();
+    assert.equal(restored.extra.group_id, originalGroupId);
+    assert.equal(restored.modified_at, beforeMove.modified_at, 'P5: organisation must not bump activity');
+    needsMoveRestore = false;
+    await page.screenshot({ path: path.join(OUT, '04-move-auto-expanded.png') });
+    // Re-collapsing stays respected: no unconditional reveal on normal refetch.
+    await row.press('Enter'); await expanded(row, false);
+    await page.waitForTimeout(1000); await expanded(row, false);
     // Mouse click path still opens and focuses the intended popup.
     await row.hover(); await trigger.click(); await expanded(trigger, true);
     await page.keyboard.press('Escape'); await focused(trigger);
     assert.deepEqual(failures, [], 'console/network baseline only');
-    fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ passed: true, failures,
-      pendingSeparateChecks: ['submenu move auto-expand aria assertion', 'P3 hit boxes --move', 'P5 API/DB', 'MCP keyboard walkthrough'] }, null, 2));
+    fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ passed: true, failures, baselineConsole,
+      pendingSeparateChecks: ['P3 hit boxes --move', 'P5 API/DB', 'MCP keyboard walkthrough'] }, null, 2));
     console.log(`PASS P6 keyboard contract; artifacts: ${OUT}`);
   } catch (error) {
     await page.screenshot({ path: path.join(OUT, 'failure.png') }).catch(() => {});
@@ -122,7 +193,14 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
     if (renamed) console.error(`RESTORE REQUIRED: rename the selected folder back to ${originalName}`);
     throw error;
   } finally {
-    if (row && originalExpanded !== null && !renamed) {
+    if (needsMoveRestore && moveSubjectId && originalGroupId) {
+      // Failure-only cleanup; normal restoration above exercises real keys.
+      const response = await page.request.patch(`${BASE}/api/conversations/${moveSubjectId}`, {
+        data: { extra: { group_id: originalGroupId }, merge_extra: true, touch: false },
+      }).catch(() => null);
+      if (!response?.ok()) console.error(`RESTORE REQUIRED: move ${moveSubjectId} back to ${originalGroupId}`);
+    }
+    if (row && originalExpanded != null && !renamed) {
       await page.keyboard.press('Escape').catch(() => {});
       if (await row.getAttribute('aria-expanded').catch(() => null) !== originalExpanded) await row.click().catch(() => {});
     }
