@@ -8,7 +8,7 @@ import { ipcBridge } from '@/common';
 import { addRecentWorkspace, getRecentWorkspaces } from '@/renderer/components/workspace';
 import { AionInlineSearchInput } from '@/renderer/components/base';
 import { Tooltip } from '@arco-design/web-react';
-import { Close, Down } from '@icon-park/react';
+import { Close, Down, FolderOpen, Right } from '@icon-park/react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -278,15 +278,20 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
         </>
       )}
       {destinationFolderName !== undefined && (
-        <span
-          className={styles.folderDestinationPill}
-          role='note'
-          aria-label={t('conversation.history.folderDestination', { name: destinationFolderName })}
-          title={destinationFolderName}
-          data-testid='guid-folder-destination'
-        >
-          <FolderIcon size={14} />
-          <span className={styles.workspacePillName}>{destinationFolderName}</span>
+        <span className={styles.folderDestinationGroup}>
+          <span className={styles.folderDestinationSeparator} aria-hidden='true'>
+            <Right theme='outline' size={12} fill='currentColor' />
+          </span>
+          <span
+            className={styles.folderDestinationPill}
+            role='note'
+            aria-label={t('conversation.history.folderDestination', { name: destinationFolderName })}
+            title={destinationFolderName}
+            data-testid='guid-folder-destination'
+          >
+            <FolderOpen theme='outline' size={14} fill='currentColor' className={styles.folderDestinationIcon} />
+            <span className={styles.workspacePillName}>{destinationFolderName}</span>
+          </span>
         </span>
       )}
     </div>

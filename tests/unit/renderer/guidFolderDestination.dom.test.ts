@@ -35,6 +35,13 @@ const Destination = ({
 afterEach(cleanup);
 
 describe('Guid folder destination', () => {
+  it('uses a theme-inheriting open-folder icon and a decorative hierarchy separator', () => {
+    const { container } = render(React.createElement(Destination, { dir: '/project' }));
+    expect(screen.getByRole('note').querySelector('.i-icon-folder-open [stroke="currentColor"]')).not.toBeNull();
+    expect(container.querySelector('.i-icon-right')?.parentElement?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('note').querySelector('button, [tabindex]')).toBeNull();
+  });
+
   it.each(['', '/other'])('removes the chip immediately on workspace change to %j', (dir) => {
     const { rerender } = render(React.createElement(Destination, { dir: '/project' }));
     expect(screen.getByRole('note').textContent).toBe('Test Folder');

@@ -132,12 +132,38 @@
   min-width: 0;
 }
 
+.folderDestinationGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.folderDestinationSeparator {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-text-3);
+  line-height: 0;
+}
+
+.folderDestinationSeparator:dir(rtl) {
+  transform: rotate(180deg);
+}
+
+.folderDestinationIcon {
+  flex-shrink: 0;
+  line-height: 0;
+}
+
 .folderDestinationPill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-inline-size: 0;
-  max-inline-size: min(280px, 100%);
+  max-inline-size: 280px;
+  block-size: 28px;
+  box-sizing: border-box;
   padding-block: 4px;
   padding-inline: 6px;
   border-radius: 6px;
@@ -186,6 +212,9 @@
 /* 选中态：和空状态同色系，不做颜色跳变 */
 .workspacePill {
   display: inline-flex;
+  block-size: 28px;
+  box-sizing: border-box;
+  min-inline-size: 0;
   align-items: center;
   background: transparent;
   border: none;
