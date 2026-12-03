@@ -29,7 +29,7 @@ const BASE = 'http://127.0.0.1:25809'; // Intentionally no prod/URL override.
       r.status() >= 400 &&
       !(
         (pathname === '/api/auth/user' && r.status() === 401) ||
-        (pathname === '/api/auth/refresh' && r.status() === 415)
+        (pathname === '/api/auth/refresh' && r.status() === 401)
       )
     )
       failures.push(`${r.status()} ${pathname}`);
