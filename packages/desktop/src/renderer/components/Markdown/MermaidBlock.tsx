@@ -124,13 +124,18 @@ function MermaidBlock({ code, style, showOpenInPanelButton = true, enablePanZoom
   } | null>(null);
   const [isPanning, setIsPanning] = useState(false);
 
-  // Reset the view whenever a fresh diagram renders so a re-render never leaves the
-  // user staring at an off-screen, zoomed-in fragment of the previous diagram.
-  // A re-render also replaces the overlay content, so close it as well.
-  useEffect(() => {
+  // A fresh diagram always starts at 1:1 with the overlay closed, so a re-render never
+  // leaves the user staring at an off-screen, zoomed-in fragment of the previous
+  // diagram. The reset must be batched with the diagram itself instead of running from
+  // a `[svg]` effect: React flushes pending passive effects at the start of its next
+  // synchronous work loop, so an interaction landing between the render commit and that
+  // flush is queued *before* the reset and gets discarded (a swallowed first zoom
+  // click while the diagram appears).
+  const applyDiagram = React.useCallback((nextSvg: string | null) => {
+    setSvg(nextSvg);
     setTransform({ scale: 1, x: 0, y: 0 });
     setIsZoomOpen(false);
-  }, [svg]);
+  }, []);
 
   const zoomBy = (delta: number) =>
     setTransform((prev) => ({
@@ -210,7 +215,7 @@ function MermaidBlock({ code, style, showOpenInPanelButton = true, enablePanZoom
     const source = debouncedCode.trim();
 
     if (!source) {
-      setSvg(null);
+      applyDiagram(null);
       setIsRendering(false);
       setViewMode('source');
       return () => {
@@ -218,7 +223,7 @@ function MermaidBlock({ code, style, showOpenInPanelButton = true, enablePanZoom
       };
     }
 
-    setSvg(null);
+    applyDiagram(null);
     setIsRendering(true);
 
     const renderDiagram = async () => {
@@ -236,13 +241,13 @@ function MermaidBlock({ code, style, showOpenInPanelButton = true, enablePanZoom
         );
 
         if (!cancelled) {
-          setSvg(withResponsiveSvg(preserveMermaidLabelWrapping(renderedSvg)));
+          applyDiagram(withResponsiveSvg(preserveMermaidLabelWrapping(renderedSvg)));
           setIsRendering(false);
           setViewMode(preferredViewModeRef.current === 'source' ? 'source' : 'preview');
         }
       } catch {
         if (!cancelled) {
-          setSvg(null);
+          applyDiagram(null);
           setIsRendering(false);
           setViewMode('source');
         }
@@ -254,7 +259,7 @@ function MermaidBlock({ code, style, showOpenInPanelButton = true, enablePanZoom
     return () => {
       cancelled = true;
     };
-  }, [debouncedCode, currentTheme, fontSize, fontFamily]);
+  }, [applyDiagram, debouncedCode, currentTheme, fontSize, fontFamily]);
 
   const codeTheme = currentTheme === 'dark' ? vs2015 : vs;
   const shouldShowLoading = isRendering && preferredViewModeRef.current !== 'source';

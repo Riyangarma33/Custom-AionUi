@@ -210,6 +210,62 @@ describe('MermaidBlock pan/zoom', () => {
     expect(inner.style.transform).toContain('translate(0px, 0px) scale(1)');
   });
 
+  it('keeps a zoom click that lands in the reveal task of a fresh diagram', async () => {
+    // React commits the rendered diagram and only flushes that commit's effects in a
+    // later task. A click landing inside that window used to be queued before the
+    // fresh-diagram reset, so the reset won and the click was silently discarded.
+    // MutationObserver callbacks run at the microtask checkpoint right after the
+    // commit, which reproduces that interleaving on every run instead of relying on
+    // machine load to delay the effect flush past the interaction.
+    const captured: { inner: HTMLElement | null; transformAfterClick: string } = {
+      inner: null,
+      transformAfterClick: '',
+    };
+    const observer = new MutationObserver(() => {
+      if (captured.inner) return;
+      const diagram = document.querySelector('[data-testid="mermaid-diagram"]');
+      const zoomIn = document.querySelector('[data-testid="mermaid-zoom-in"]');
+      if (!diagram || !zoomIn) return;
+      captured.inner = diagram.firstElementChild as HTMLElement;
+      fireEvent.click(zoomIn);
+      captured.transformAfterClick = captured.inner.style.transform;
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+    try {
+      render(<MermaidBlock code={'graph TD; A-->B'} enablePanZoom />);
+      await screen.findByTestId('mermaid-diagram');
+      expect(captured.inner).not.toBeNull();
+      expect(captured.transformAfterClick).toContain('scale(1.25)');
+      // The zoom must still hold after React drains the work queued by the reveal.
+      await waitFor(() => expect(captured.inner?.style.transform).toContain('scale(1.25)'));
+    } finally {
+      observer.disconnect();
+    }
+  });
+
+  it('resets the view when a fresh diagram replaces a zoomed one', async () => {
+    const { rerender } = render(<MermaidBlock code={'graph TD; A-->B'} enablePanZoom />);
+    await screen.findByTestId('mermaid-diagram');
+    fireEvent.click(screen.getByTestId('mermaid-zoom-in'));
+    expect((screen.getByTestId('mermaid-diagram').firstElementChild as HTMLElement).style.transform).toContain(
+      'scale(1.25)'
+    );
+
+    renderMock.mockResolvedValue({ svg: '<svg width="400" height="80"></svg>' });
+    rerender(<MermaidBlock code={'graph LR; C-->D'} enablePanZoom />);
+
+    // Code edits are debounced, so wait for the second diagram to land; the view has
+    // to come back at 1:1 instead of keeping the zoom of the replaced diagram.
+    await waitFor(() =>
+      expect(screen.getByTestId('mermaid-diagram').querySelector('svg')?.getAttribute('style')).toContain(
+        'max-width: min(100%, 400px)'
+      )
+    );
+    expect((screen.getByTestId('mermaid-diagram').firstElementChild as HTMLElement).style.transform).toContain(
+      'translate(0px, 0px) scale(1)'
+    );
+  });
+
   it('caps narrow diagrams at their natural width so they render 1:1', async () => {
     renderMock.mockResolvedValue({ svg: '<svg viewBox="0 0 100 200" width="100%"></svg>' });
     render(<MermaidBlock code={'graph TD; A-->B'} />);
@@ -229,6 +285,22 @@ describe('MermaidBlock pan/zoom', () => {
     const diagram = await screen.findByTestId('mermaid-diagram');
     fireEvent.click(diagram);
     expect(screen.getByTestId('diagram-zoom-overlay')).toBeInTheDocument();
+  });
+
+  it('closes the zoom overlay when a fresh diagram renders', async () => {
+    const { rerender } = render(<MermaidBlock code={'graph TD; A-->B'} />);
+    const diagram = await screen.findByTestId('mermaid-diagram');
+    fireEvent.click(diagram);
+    expect(screen.getByTestId('diagram-zoom-overlay')).toBeInTheDocument();
+
+    renderMock.mockResolvedValue({ svg: '<svg width="400" height="80"></svg>' });
+    rerender(<MermaidBlock code={'graph LR; C-->D'} />);
+
+    // The re-render replaces the overlay content, so the stale overlay must not stay open.
+    await waitFor(() => expect(screen.queryByTestId('diagram-zoom-overlay')).toBeNull());
+    expect(screen.getByTestId('mermaid-diagram').querySelector('svg')?.getAttribute('style')).toContain(
+      'max-width: min(100%, 400px)'
+    );
   });
 
   it('opens the zoom overlay on click without panning when drag-to-pan is enabled', async () => {
