@@ -43,6 +43,21 @@ vi.mock('@/renderer/components/agent/AcpModelSelector', () => ({
   default: (props: unknown) => acpModelSelectorMock(props),
 }));
 
+// These effects belong to independently tested runtime/header features, not the
+// legacy-history and backend-selection behavior covered here. Leaving them live
+// starts HTTP requests and a WebSocket whose logs can race worker teardown.
+vi.mock('@/renderer/pages/conversation/hooks/useActiveLease', () => ({
+  useActiveLease: vi.fn(),
+}));
+
+vi.mock('@/renderer/components/agent/AcpRuntimeRestartButton', () => ({
+  default: () => null,
+}));
+
+vi.mock('@/renderer/pages/conversation/components/ConversationSkillsIndicator', () => ({
+  default: () => null,
+}));
+
 vi.mock('@/renderer/pages/conversation/components/ChatSlider.tsx', () => ({
   default: () => <div>slider</div>,
 }));
