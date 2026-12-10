@@ -202,5 +202,9 @@
   },
   "selectedCount": "已選 {{count}}",
   "selectedSkills": "已選技能",
-  "aiAssistant": "AI 助手"
+  "aiAssistant": "AI 助手",
+  "actions": "操作",
+  "done": "完成",
+  "open": "開啟",
+  "submit": "送出"
 }

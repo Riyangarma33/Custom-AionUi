@@ -65,7 +65,7 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({ visible, profile, 
       }, 1500);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      Message.error(t('settings.awsLoginStartFailed', { defaultValue: 'Failed to start login: ' }) + msg);
+      Message.error(t('settings.awsLoginStartFailed', { message: msg }));
     } finally {
       setLoading(false);
     }
@@ -85,10 +85,10 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({ visible, profile, 
     navigator.clipboard
       .writeText(text)
       .then(() => {
-        Message.success(`${label} copied to clipboard`);
+        Message.success(t('settings.awsCopiedToClipboard', { label }));
       })
       .catch(() => {
-        Message.error('Failed to copy');
+        Message.error(t('settings.awsCopyFailed'));
       });
   };
 
@@ -218,7 +218,11 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({ visible, profile, 
                     {job.verification_uri}
                   </span>
                   <Space size='mini' className='self-end sm:self-auto shrink-0'>
-                    <Button size='mini' icon={<Copy />} onClick={() => handleCopy(job.verification_uri!, 'URL')}>
+                    <Button
+                      size='mini'
+                      icon={<Copy />}
+                      onClick={() => handleCopy(job.verification_uri!, t('settings.awsLabelUrl'))}
+                    >
                       {t('common.copy', { defaultValue: 'Copy' })}
                     </Button>
                     <Button
@@ -246,7 +250,7 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({ visible, profile, 
                   <Button
                     size='small'
                     icon={<Copy />}
-                    onClick={() => handleCopy(job.user_code!, 'Code')}
+                    onClick={() => handleCopy(job.user_code!, t('settings.awsLabelCode'))}
                     className='shrink-0'
                   >
                     {t('settings.copyCode', { defaultValue: 'Copy Code' })}
@@ -287,7 +291,11 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({ visible, profile, 
                     {job.sign_in_url}
                   </span>
                   <Space size='mini'>
-                    <Button size='mini' icon={<Copy />} onClick={() => handleCopy(job.sign_in_url!, 'URL')}>
+                    <Button
+                      size='mini'
+                      icon={<Copy />}
+                      onClick={() => handleCopy(job.sign_in_url!, t('settings.awsLabelUrl'))}
+                    >
                       {t('common.copy', { defaultValue: 'Copy' })}
                     </Button>
                     <Button
@@ -351,11 +359,11 @@ export const AwsLoginModal: React.FC<AwsLoginModalProps> = ({ visible, profile, 
             {job.identity && (
               <div className='w-full p-12px rounded-6px bg-[var(--color-fill-2)] border border-[var(--color-border-2)] text-12px flex flex-col gap-4px'>
                 <div>
-                  <span className='text-t-secondary font-medium'>Account ID: </span>
+                  <span className='text-t-secondary font-medium'>{t('settings.awsLabelAccountId')}: </span>
                   <span className='font-mono'>{job.identity.account}</span>
                 </div>
                 <div>
-                  <span className='text-t-secondary font-medium'>ARN: </span>
+                  <span className='text-t-secondary font-medium'>{t('settings.awsLabelArn')}: </span>
                   <span className='font-mono break-all'>{job.identity.arn}</span>
                 </div>
               </div>

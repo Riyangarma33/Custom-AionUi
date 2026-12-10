@@ -205,5 +205,9 @@
   },
   "selectedCount": "Вибрано {{count}}",
   "selectedSkills": "Вибрані навички",
-  "aiAssistant": "ШІ-асистент"
+  "aiAssistant": "ШІ-асистент",
+  "actions": "Дії",
+  "done": "Готово",
+  "open": "Відкрити",
+  "submit": "Надіслати"
 }

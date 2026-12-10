@@ -110,17 +110,17 @@ export const AwsSsoSessionModal: React.FC<AwsSsoSessionModalProps> = ({ visible,
           <Form.Item
             label={t('settings.awsSsoSessionName', { defaultValue: 'SSO Session Name' })}
             field='name'
-            rules={[{ required: true, message: 'Please enter session name' }]}
-            extra='Identifier used in ~/.aws/config, e.g. AryaNoble or AcmeCorp'
+            rules={[{ required: true, message: t('settings.awsValidateSessionName') }]}
+            extra={t('settings.awsSsoSessionNameExtra')}
           >
-            <Input placeholder='e.g. AcmeCorp' disabled={Boolean(session)} />
+            <Input placeholder={t('settings.awsSsoSessionNamePlaceholder')} disabled={Boolean(session)} />
           </Form.Item>
 
           <Form.Item
             label={t('settings.awsSsoStartUrl', { defaultValue: 'SSO Start URL' })}
             field='sso_start_url'
-            rules={[{ required: true, message: 'Please enter start URL' }]}
-            extra='AWS IAM Identity Center portal URL'
+            rules={[{ required: true, message: t('settings.awsValidateStartUrl') }]}
+            extra={t('settings.awsSsoStartUrlExtra')}
           >
             <Input placeholder='https://my-portal.awsapps.com/start/#' />
           </Form.Item>
@@ -129,9 +129,9 @@ export const AwsSsoSessionModal: React.FC<AwsSsoSessionModalProps> = ({ visible,
             <Form.Item
               label={t('settings.awsSsoRegion', { defaultValue: 'SSO Region' })}
               field='sso_region'
-              rules={[{ required: true, message: 'Please enter region' }]}
+              rules={[{ required: true, message: t('settings.awsValidateRegion') }]}
             >
-              <Input placeholder='e.g. ap-southeast-1, us-east-1' />
+              <Input placeholder={t('settings.awsRegionPlaceholder')} />
             </Form.Item>
 
             <Form.Item

@@ -202,5 +202,9 @@
   },
   "selectedCount": "{{count}} seçili",
   "selectedSkills": "Seçili beceriler",
-  "aiAssistant": "Yapay Zekâ Asistanı"
+  "aiAssistant": "Yapay Zekâ Asistanı",
+  "actions": "İşlemler",
+  "done": "Tamam",
+  "open": "Aç",
+  "submit": "Gönder"
 }

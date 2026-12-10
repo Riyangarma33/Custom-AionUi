@@ -178,10 +178,10 @@ const AwsCliSettings: React.FC = () => {
     navigator.clipboard
       .writeText(text)
       .then(() => {
-        Message.success(`${label} copied to clipboard`);
+        Message.success(t('settings.awsCopiedToClipboard', { label }));
       })
       .catch(() => {
-        Message.error('Failed to copy');
+        Message.error(t('settings.awsCopyFailed'));
       });
   };
 
@@ -279,14 +279,14 @@ const AwsCliSettings: React.FC = () => {
     if (failCount === 0) {
       Message.success(
         t('settings.awsBatchTestSuccess', {
-          defaultValue: `Validated all ${successCount} profiles successfully`,
+          defaultValue: 'Validated all {{count}} profiles successfully',
           count: successCount,
         })
       );
     } else {
       Message.info(
         t('settings.awsBatchTestPartial', {
-          defaultValue: `Batch check finished: ${successCount} valid, ${failCount} need attention`,
+          defaultValue: 'Batch check finished: {{success}} valid, {{failed}} need attention',
           success: successCount,
           failed: failCount,
         })
@@ -407,7 +407,7 @@ const AwsCliSettings: React.FC = () => {
       if (p.sso_session) {
         const b = getBucket(
           `sso:${p.sso_session}`,
-          `${p.sso_session} (SSO)`,
+          t('settings.awsGroupSso', { name: p.sso_session }),
           'sso',
           p.sso_region || p.region,
           p.sso_start_url,
@@ -419,7 +419,9 @@ const AwsCliSettings: React.FC = () => {
         const isConsole = parentP?.auth_method === 'console_login';
         const b = getBucket(
           isConsole ? `console:${p.source_profile}` : `parent:${p.source_profile}`,
-          isConsole ? `${p.source_profile} (Console Login)` : `${p.source_profile} (Assume Role)`,
+          isConsole
+            ? t('settings.awsGroupConsoleLogin', { name: p.source_profile })
+            : t('settings.awsGroupAssumeRole', { name: p.source_profile }),
           isConsole ? 'console_login' : 'assume_role',
           parentP?.region || p.region,
           null,
@@ -428,16 +430,30 @@ const AwsCliSettings: React.FC = () => {
         b.profiles.push(p);
       } else if (p.auth_method === 'console_login') {
         if (sourceParents.has(p.name)) {
-          const b = getBucket(`console:${p.name}`, `${p.name} (Console Login)`, 'console_login', p.region, null, p);
+          const b = getBucket(
+            `console:${p.name}`,
+            t('settings.awsGroupConsoleLogin', { name: p.name }),
+            'console_login',
+            p.region,
+            null,
+            p
+          );
           b.profiles.unshift(p);
         } else {
-          const b = getBucket('console:standalone', 'Console Login Sessions', 'console_login', null, null, p);
+          const b = getBucket(
+            'console:standalone',
+            t('settings.awsGroupConsoleSessions'),
+            'console_login',
+            null,
+            null,
+            p
+          );
           b.profiles.push(p);
         }
       } else if (p.auth_method === 'assume_role' && p.source_profile) {
         const b = getBucket(
           `assume:${p.source_profile}`,
-          `Assume Role via ${p.source_profile}`,
+          t('settings.awsGroupAssumeVia', { name: p.source_profile }),
           'assume_role',
           p.region,
           null,
@@ -445,10 +461,10 @@ const AwsCliSettings: React.FC = () => {
         );
         b.profiles.push(p);
       } else if (p.auth_method === 'static_key') {
-        const b = getBucket('static:credentials', 'Static Access Keys', 'static_key', null, null, p);
+        const b = getBucket('static:credentials', t('settings.awsGroupStaticKeys'), 'static_key', null, null, p);
         b.profiles.push(p);
       } else {
-        const b = getBucket('other:profiles', 'Other Profiles', 'other', null, null, p);
+        const b = getBucket('other:profiles', t('settings.awsGroupOtherProfiles'), 'other', null, null, p);
         b.profiles.push(p);
       }
     }
@@ -536,17 +552,17 @@ const AwsCliSettings: React.FC = () => {
   const renderAuthMethodBadge = (method: AwsProfileSummary['auth_method']) => {
     switch (method) {
       case 'sso':
-        return <Tag color='arcoblue'>SSO</Tag>;
+        return <Tag color='arcoblue'>{t('settings.awsAuthBadgeSso')}</Tag>;
       case 'console_login':
-        return <Tag color='cyan'>Console Login</Tag>;
+        return <Tag color='cyan'>{t('settings.awsAuthBadgeConsoleLogin')}</Tag>;
       case 'assume_role':
-        return <Tag color='purple'>Assume Role</Tag>;
+        return <Tag color='purple'>{t('settings.awsAuthBadgeAssumeRole')}</Tag>;
       case 'static_key':
-        return <Tag color='orange'>Static Key</Tag>;
+        return <Tag color='orange'>{t('settings.awsAuthBadgeStaticKey')}</Tag>;
       case 'credential_process':
-        return <Tag color='gray'>Credential Process</Tag>;
+        return <Tag color='gray'>{t('settings.awsAuthBadgeCredentialProcess')}</Tag>;
       default:
-        return <Tag color='gray'>Unknown</Tag>;
+        return <Tag color='gray'>{t('settings.awsAuthBadgeUnknown')}</Tag>;
     }
   };
 
@@ -554,7 +570,7 @@ const AwsCliSettings: React.FC = () => {
     if (testingRow[record.name]) {
       return (
         <Tag icon={<Refresh className='animate-spin' />} color='arcoblue'>
-          Testing...
+          {t('settings.awsStatusTesting')}
         </Tag>
       );
     }
@@ -563,50 +579,54 @@ const AwsCliSettings: React.FC = () => {
         <Tooltip
           content={
             <div className='text-12px font-mono'>
-              <div>Account: {record.identity?.account}</div>
-              <div>ARN: {record.identity?.arn}</div>
+              <div>
+                {t('settings.awsLabelAccount')}: {record.identity?.account}
+              </div>
+              <div>
+                {t('settings.awsLabelArn')}: {record.identity?.arn}
+              </div>
             </div>
           }
         >
           <Tag icon={<CheckOne />} color='green'>
-            Valid
+            {t('settings.awsStatusValid')}
           </Tag>
         </Tooltip>
       );
     }
     if (record.status === 'expired') {
       return (
-        <Tooltip content={record.error_message || 'Session token expired. Click Login/Refresh to renew.'}>
+        <Tooltip content={record.error_message || t('settings.awsIdentityExpiredHint')}>
           <Tag icon={<Info />} color='gold'>
-            Expired
+            {t('settings.awsStatusExpired')}
           </Tag>
         </Tooltip>
       );
     }
     if (record.status === 'missing_credentials') {
       return (
-        <Tooltip content={record.error_message || 'No credentials found for this profile.'}>
+        <Tooltip content={record.error_message || t('settings.awsIdentityMissingHint')}>
           <Tag icon={<Close />} color='gray'>
-            Missing
+            {t('settings.awsStatusMissing')}
           </Tag>
         </Tooltip>
       );
     }
     if (record.status === 'error') {
       return (
-        <Tooltip content={record.error_message || 'Identity check failed'}>
+        <Tooltip content={record.error_message || t('settings.awsIdentityFailed')}>
           <Tag icon={<Close />} color='red'>
-            Error
+            {t('settings.awsStatusError')}
           </Tag>
         </Tooltip>
       );
     }
-    return <Tag color='gray'>Untested</Tag>;
+    return <Tag color='gray'>{t('settings.awsStatusUntested')}</Tag>;
   };
 
   const columns = [
     {
-      title: t('settings.awsProfileName', { defaultValue: 'Profile / Session' }),
+      title: t('settings.awsProfileColumn', { defaultValue: 'Profile / Session' }),
       dataIndex: 'name',
       width: isMobile ? 210 : 290,
       fixed: isMobile ? undefined : ('left' as const),
@@ -623,9 +643,7 @@ const AwsCliSettings: React.FC = () => {
                 {record.groupLabel || record.name}
               </span>
               <Tag size='small' color='arcoblue' className='font-normal flex-shrink-0 text-11px px-4px'>
-                {isMobile
-                  ? record.profileCount
-                  : `${record.profileCount} ${record.profileCount === 1 ? 'profile' : 'profiles'}`}
+                {isMobile ? record.profileCount : t('settings.awsProfileCount', { count: record.profileCount ?? 0 })}
               </Tag>
             </div>
           );
@@ -633,20 +651,22 @@ const AwsCliSettings: React.FC = () => {
 
         const copyMenu = (
           <Menu>
-            <Menu.Item key='copy-name' onClick={() => handleCopy(record.name, 'Profile name')}>
-              Copy Name ({record.name})
+            <Menu.Item key='copy-name' onClick={() => handleCopy(record.name, t('settings.awsLabelProfileName'))}>
+              {t('settings.awsCopyName', { name: record.name })}
             </Menu.Item>
             <Menu.Item
               key='copy-export'
-              onClick={() => handleCopy(`export AWS_PROFILE="${record.name}"`, 'Export command')}
+              onClick={() => handleCopy(`export AWS_PROFILE="${record.name}"`, t('settings.awsLabelExportCommand'))}
             >
-              Copy export AWS_PROFILE=&quot;{record.name}&quot;
+              {t('settings.awsCopyExportSnippet', { command: `export AWS_PROFILE="${record.name}"` })}
             </Menu.Item>
             <Menu.Item
               key='copy-cmd'
-              onClick={() => handleCopy(`aws sts get-caller-identity --profile "${record.name}"`, 'AWS CLI command')}
+              onClick={() =>
+                handleCopy(`aws sts get-caller-identity --profile "${record.name}"`, t('settings.awsLabelCliCommand'))
+              }
             >
-              Copy aws sts command
+              {t('settings.awsCopyStsSnippet', { command: 'aws sts' })}
             </Menu.Item>
           </Menu>
         );
@@ -669,7 +689,7 @@ const AwsCliSettings: React.FC = () => {
               <button
                 type='button'
                 className='text-t-secondary hover:text-primary cursor-pointer p-2px transition-colors border-none bg-transparent flex-shrink-0'
-                title='Copy profile name or export snippet'
+                title={t('settings.awsCopyProfileTooltip')}
               >
                 <Copy />
               </button>
@@ -685,15 +705,15 @@ const AwsCliSettings: React.FC = () => {
         if (record.isGroup) {
           switch (record.groupType) {
             case 'sso':
-              return <Tag color='arcoblue'>SSO Session</Tag>;
+              return <Tag color='arcoblue'>{t('settings.awsAuthGroupSsoSession')}</Tag>;
             case 'console_login':
-              return <Tag color='cyan'>Console Login</Tag>;
+              return <Tag color='cyan'>{t('settings.awsAuthBadgeConsoleLogin')}</Tag>;
             case 'assume_role':
-              return <Tag color='purple'>Assume Role</Tag>;
+              return <Tag color='purple'>{t('settings.awsAuthBadgeAssumeRole')}</Tag>;
             case 'static_key':
-              return <Tag color='orange'>Static Keys</Tag>;
+              return <Tag color='orange'>{t('settings.awsAuthGroupStaticKeys')}</Tag>;
             default:
-              return <Tag color='gray'>Group</Tag>;
+              return <Tag color='gray'>{t('settings.awsAuthGroupGroup')}</Tag>;
           }
         }
         return renderAuthMethodBadge(record.auth_method!);
@@ -739,10 +759,10 @@ const AwsCliSettings: React.FC = () => {
                   <span className='font-mono text-t-primary font-medium tracking-tight'>
                     {formatAccountId(record.sso_account_id)}
                   </span>
-                  <Tooltip content='Copy Account ID'>
+                  <Tooltip content={t('settings.awsCopyAccountIdTooltip')}>
                     <button
                       type='button'
-                      onClick={() => handleCopy(record.sso_account_id!, 'Account ID')}
+                      onClick={() => handleCopy(record.sso_account_id!, t('settings.awsLabelAccountId'))}
                       className='text-t-tertiary hover:text-primary cursor-pointer p-1px transition-colors border-none bg-transparent'
                     >
                       <Copy size={12} />
@@ -775,14 +795,18 @@ const AwsCliSettings: React.FC = () => {
               >
                 {record.role_arn || '—'}
               </span>
-              {record.source_profile && <span className='text-t-secondary text-11px'>via {record.source_profile}</span>}
+              {record.source_profile && (
+                <span className='text-t-secondary text-11px'>
+                  {t('settings.awsViaSourceProfile', { name: record.source_profile })}
+                </span>
+              )}
             </div>
           );
         }
         if (record.auth_method === 'static_key') {
           return (
             <span className='font-mono text-12px text-t-secondary whitespace-nowrap'>
-              {record.masked_access_key_id || 'Static Key'}
+              {record.masked_access_key_id || t('settings.awsAuthBadgeStaticKey')}
             </span>
           );
         }
@@ -799,7 +823,7 @@ const AwsCliSettings: React.FC = () => {
           if (validCount > 0) {
             return (
               <Tag color='green' size='small'>
-                {validCount}/{totalCount} Valid
+                {t('settings.awsValidCount', { valid: validCount, total: totalCount })}
               </Tag>
             );
           }
@@ -831,7 +855,7 @@ const AwsCliSettings: React.FC = () => {
                     setLoginModalVisible(true);
                   }}
                 >
-                  {isMobile ? 'Login' : t('settings.awsLoginSession', { defaultValue: 'Login Session' })}
+                  {isMobile ? t('settings.awsLogin') : t('settings.awsLoginSession', { defaultValue: 'Login Session' })}
                 </Button>
               )}
               {childProfiles.length > 0 && (
@@ -903,7 +927,8 @@ const AwsCliSettings: React.FC = () => {
             <Popconfirm
               title={t('settings.awsDeleteConfirmTitle', { defaultValue: 'Delete Profile?' })}
               content={t('settings.awsDeleteConfirmContent', {
-                defaultValue: `Are you sure you want to delete profile "${record.name}"? A backup copy of ~/.aws/config will be saved before removal.`,
+                defaultValue:
+                  'Are you sure you want to delete profile "{{name}}"? A backup copy of ~/.aws/config will be saved before removal.',
                 name: record.name,
               })}
               okText={t('common.delete', { defaultValue: 'Delete' })}
@@ -946,7 +971,7 @@ const AwsCliSettings: React.FC = () => {
               </span>
               {runtimeInfo?.user && (
                 <Tag color='blue' icon={<Shield />}>
-                  user: {runtimeInfo.user}
+                  {t('settings.awsRuntimeUserTag', { user: runtimeInfo.user })}
                 </Tag>
               )}
             </div>
@@ -957,15 +982,15 @@ const AwsCliSettings: React.FC = () => {
         <div className='grid grid-cols-2 lg:grid-cols-4 gap-8px sm:gap-12px'>
           <Card size='small' className='border border-[var(--color-border-2)] rounded-8px shadow-xs'>
             <div className='flex flex-col gap-2px sm:gap-4px'>
-              <span className='text-11px sm:text-12px text-t-secondary truncate'>AWS CLI Status</span>
+              <span className='text-11px sm:text-12px text-t-secondary truncate'>{t('settings.awsCliStatus')}</span>
               <div className='flex items-center gap-6px sm:gap-8px mt-2px'>
                 {runtimeInfo?.installed ? (
                   <Tag color='green' size='small' icon={<CheckOne />}>
-                    Installed
+                    {t('settings.awsInstalled')}
                   </Tag>
                 ) : (
                   <Tag color='red' size='small' icon={<Close />}>
-                    Not Installed
+                    {t('settings.awsNotInstalled')}
                   </Tag>
                 )}
                 <span
@@ -980,7 +1005,7 @@ const AwsCliSettings: React.FC = () => {
 
           <Card size='small' className='border border-[var(--color-border-2)] rounded-8px shadow-xs'>
             <div className='flex flex-col gap-2px sm:gap-4px'>
-              <span className='text-11px sm:text-12px text-t-secondary truncate'>Runtime Host</span>
+              <span className='text-11px sm:text-12px text-t-secondary truncate'>{t('settings.awsRuntimeHost')}</span>
               <div className='flex items-center gap-4px sm:gap-6px mt-2px'>
                 <Tag color='arcoblue' size='small' icon={<Shield />}>
                   {runtimeInfo?.user || 'aionui'}
@@ -992,7 +1017,7 @@ const AwsCliSettings: React.FC = () => {
 
           <Card size='small' className='border border-[var(--color-border-2)] rounded-8px shadow-xs'>
             <div className='flex flex-col gap-2px sm:gap-4px'>
-              <span className='text-11px sm:text-12px text-t-secondary truncate'>Configuration Path</span>
+              <span className='text-11px sm:text-12px text-t-secondary truncate'>{t('settings.awsConfigPath')}</span>
               <div className='flex items-center gap-4px sm:gap-6px mt-2px min-w-0'>
                 <FolderOpen className='text-primary flex-shrink-0' />
                 <span
@@ -1007,15 +1032,17 @@ const AwsCliSettings: React.FC = () => {
 
           <Card size='small' className='border border-[var(--color-border-2)] rounded-8px shadow-xs'>
             <div className='flex flex-col gap-2px sm:gap-4px'>
-              <span className='text-11px sm:text-12px text-t-secondary truncate'>Active Profiles</span>
+              <span className='text-11px sm:text-12px text-t-secondary truncate'>
+                {t('settings.awsActiveProfiles')}
+              </span>
               <div className='flex items-center justify-between mt-2px gap-4px flex-wrap'>
                 <span className='text-16px sm:text-18px font-bold text-t-primary'>{stats.total}</span>
                 <Space size={4}>
                   <Tag size='small' color='arcoblue'>
-                    SSO: {stats.ssoCount}
+                    {t('settings.awsStatSso', { count: stats.ssoCount })}
                   </Tag>
                   <Tag size='small' color='cyan'>
-                    Console: {stats.consoleCount}
+                    {t('settings.awsStatConsole', { count: stats.consoleCount })}
                   </Tag>
                 </Space>
               </div>
@@ -1081,11 +1108,11 @@ const AwsCliSettings: React.FC = () => {
               onChange={setAuthFilter}
               className='whitespace-nowrap flex-shrink-0'
             >
-              <Radio value='all'>All ({stats.total})</Radio>
-              <Radio value='sso'>SSO ({stats.ssoCount})</Radio>
-              <Radio value='console_login'>Console ({stats.consoleCount})</Radio>
-              <Radio value='assume_role'>Role ({stats.assumeRoleCount})</Radio>
-              <Radio value='static_key'>Key ({stats.staticKeyCount})</Radio>
+              <Radio value='all'>{t('settings.awsFilterAll', { count: stats.total })}</Radio>
+              <Radio value='sso'>{t('settings.awsFilterSso', { count: stats.ssoCount })}</Radio>
+              <Radio value='console_login'>{t('settings.awsFilterConsole', { count: stats.consoleCount })}</Radio>
+              <Radio value='assume_role'>{t('settings.awsFilterRole', { count: stats.assumeRoleCount })}</Radio>
+              <Radio value='static_key'>{t('settings.awsFilterKey', { count: stats.staticKeyCount })}</Radio>
             </Radio.Group>
           </div>
 

@@ -158,12 +158,12 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
             title={
               profile
                 ? `${t('settings.awsEditProfile', { defaultValue: 'Edit Profile' })}: ${profile.name}`
-                : t('settings.awsAddProfile', { defaultValue: 'Add AWS CLI Profile' })
+                : t('settings.awsAddProfileTitle', { defaultValue: 'Add AWS CLI Profile' })
             }
           >
             {profile
               ? `${t('settings.awsEditProfile', { defaultValue: 'Edit Profile' })}: ${profile.name}`
-              : t('settings.awsAddProfile', { defaultValue: 'Add AWS CLI Profile' })}
+              : t('settings.awsAddProfileTitle', { defaultValue: 'Add AWS CLI Profile' })}
           </span>
         </div>
       }
@@ -188,21 +188,24 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
           <Form.Item
             label={t('settings.awsProfileName', { defaultValue: 'Profile Name' })}
             field='name'
-            rules={[{ required: true, message: 'Please enter profile name' }]}
+            rules={[{ required: true, message: t('settings.awsValidateProfileName') }]}
           >
-            <Input placeholder='e.g. production-admin or AryaNoble - SFA' />
+            <Input placeholder={t('settings.awsProfileNamePlaceholder')} />
           </Form.Item>
 
-          <Form.Item label={t('settings.awsAuthMethod', { defaultValue: 'Authentication Type' })} field='authMethod'>
+          <Form.Item
+            label={t('settings.awsAuthMethodField', { defaultValue: 'Authentication Type' })}
+            field='authMethod'
+          >
             <Select
               value={authMethod}
               onChange={(val) => setAuthMethod(val)}
               options={[
-                { value: 'sso', label: 'IAM Identity Center (SSO)' },
-                { value: 'console_login', label: 'AWS Console Login (aws login)' },
-                { value: 'assume_role', label: 'Assume IAM Role (role_arn + source_profile)' },
-                { value: 'static_key', label: 'Static Access Key (Direct credentials)' },
-                { value: 'raw', label: 'Custom / Raw INI Section' },
+                { value: 'sso', label: t('settings.awsAuthOptionSso') },
+                { value: 'console_login', label: t('settings.awsAuthOptionConsoleLogin') },
+                { value: 'assume_role', label: t('settings.awsAuthOptionAssumeRole') },
+                { value: 'static_key', label: t('settings.awsAuthOptionStaticKey') },
+                { value: 'raw', label: t('settings.awsAuthOptionRaw') },
               ]}
             />
           </Form.Item>
@@ -230,17 +233,17 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
                   </div>
                 }
                 field='sso_session'
-                rules={[{ required: true, message: 'Please select an existing SSO session' }]}
+                rules={[{ required: true, message: t('settings.awsValidateSsoSession') }]}
                 extra={
                   effectiveSsoSessions.length === 0
-                    ? 'No SSO sessions found. Please click "+ Add new SSO Session" above to configure one.'
-                    : 'Select from configured IAM Identity Center portal sessions on this VPS'
+                    ? t('settings.awsSsoSessionEmpty')
+                    : t('settings.awsSsoSessionSelectHint')
                 }
               >
                 <Select
                   showSearch
                   allowClear
-                  placeholder='Select configured SSO session...'
+                  placeholder={t('settings.awsSsoSessionSelectPlaceholder')}
                   onChange={handleSsoSessionChange}
                   options={effectiveSsoSessions.map((s) => ({
                     label: `${s.name} (${s.sso_region || 'global'})`,
@@ -253,7 +256,7 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
               {selectedSessionData && (
                 <div className='p-10px rounded-6px bg-[var(--color-fill-2)] border border-[var(--color-border-2)] text-12px mb-16px flex flex-col gap-4px'>
                   <div className='flex items-center gap-6px'>
-                    <span className='text-t-secondary font-medium'>Portal URL:</span>
+                    <span className='text-t-secondary font-medium'>{t('settings.awsPortalUrlLabel')}:</span>
                     <span
                       className='font-mono text-primary truncate max-w-400px'
                       title={selectedSessionData.sso_start_url}
@@ -262,7 +265,7 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
                     </span>
                   </div>
                   <div className='flex items-center gap-6px'>
-                    <span className='text-t-secondary font-medium'>Region:</span>
+                    <span className='text-t-secondary font-medium'>{t('settings.awsRegion')}:</span>
                     <Tag size='small' color='arcoblue'>
                       {selectedSessionData.sso_region}
                     </Tag>
@@ -274,17 +277,17 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
                 <Form.Item
                   label={t('settings.awsSsoAccountId', { defaultValue: 'SSO Account ID' })}
                   field='sso_account_id'
-                  rules={[{ required: true, message: 'Please enter 12-digit AWS Account ID' }]}
+                  rules={[{ required: true, message: t('settings.awsValidateAccountId') }]}
                 >
-                  <Input placeholder='12-digit AWS Account ID' maxLength={12} />
+                  <Input placeholder={t('settings.awsSsoAccountIdPlaceholder')} maxLength={12} />
                 </Form.Item>
 
                 <Form.Item
                   label={t('settings.awsSsoRoleName', { defaultValue: 'SSO Role Name' })}
                   field='sso_role_name'
-                  rules={[{ required: true, message: 'Please enter SSO role name' }]}
+                  rules={[{ required: true, message: t('settings.awsValidateRoleName') }]}
                 >
-                  <Input placeholder='e.g. AdministratorAccess or ReadOnly' />
+                  <Input placeholder={t('settings.awsSsoRoleNamePlaceholder')} />
                 </Form.Item>
               </div>
             </>
@@ -293,18 +296,14 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
           {/* Console Login Fields */}
           {authMethod === 'console_login' && (
             <Form.Item
-              label={t('settings.awsLoginSession', { defaultValue: 'Login Session Identifier / ARN (Optional)' })}
+              label={t('settings.awsLoginSessionField', { defaultValue: 'Login Session Identifier / ARN (Optional)' })}
               field='login_session'
               extra={t('settings.awsLoginSessionExtra', {
                 defaultValue:
                   'Optional. AWS CLI will automatically generate and record your console session ARN during your first login.',
               })}
             >
-              <Input
-                placeholder={
-                  profile?.login_session ? profile.login_session : 'Auto-populated by AWS CLI on first login'
-                }
-              />
+              <Input placeholder={profile?.login_session || t('settings.awsLoginSessionAutoPlaceholder')} />
             </Form.Item>
           )}
 
@@ -314,7 +313,7 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
               <Form.Item
                 label={t('settings.awsRoleArn', { defaultValue: 'Target Role ARN' })}
                 field='role_arn'
-                rules={[{ required: true, message: 'Please enter target role ARN' }]}
+                rules={[{ required: true, message: t('settings.awsValidateRoleArn') }]}
               >
                 <Input placeholder='arn:aws:iam::123456789012:role/RoleName' />
               </Form.Item>
@@ -322,13 +321,13 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
               <Form.Item
                 label={t('settings.awsSourceProfile', { defaultValue: 'Source Profile' })}
                 field='source_profile'
-                rules={[{ required: true, message: 'Please select or enter source profile' }]}
-                extra='Profile containing credentials used to assume the target role'
+                rules={[{ required: true, message: t('settings.awsValidateSourceProfile') }]}
+                extra={t('settings.awsSourceProfileExtra')}
               >
                 <Select
                   showSearch
                   allowCreate
-                  placeholder='Select or type source profile...'
+                  placeholder={t('settings.awsSourceProfilePlaceholder')}
                   options={sourceProfileOptions}
                 />
               </Form.Item>
@@ -347,9 +346,9 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
               <Form.Item
                 label={t('settings.awsSecretAccessKey', { defaultValue: 'AWS Secret Access Key' })}
                 field='aws_secret_access_key'
-                extra='Credentials are saved securely to ~/.aws/credentials with mode 600 and never returned in UI.'
+                extra={t('settings.awsCredentialStorageNotice')}
               >
-                <Input.Password placeholder='Enter secret access key' />
+                <Input.Password placeholder={t('settings.awsSecretKeyPlaceholder')} />
               </Form.Item>
             </>
           )}
@@ -359,7 +358,7 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
             <Form.Item
               label={t('settings.awsRawSection', { defaultValue: 'Raw Section Content' })}
               field='raw_config_section'
-              extra='Enter key = value lines for this profile section'
+              extra={t('settings.awsRawSectionExtra')}
             >
               <Input.TextArea rows={5} placeholder={'region = ap-southeast-1\noutput = json'} />
             </Form.Item>
@@ -368,7 +367,7 @@ export const AwsProfileModal: React.FC<AwsProfileModalProps> = ({
           {/* Common Region and Output */}
           <div className='grid grid-cols-2 gap-12px'>
             <Form.Item label={t('settings.awsDefaultRegion', { defaultValue: 'Default Region' })} field='region'>
-              <Input placeholder='e.g. ap-southeast-1, us-east-1' />
+              <Input placeholder={t('settings.awsRegionPlaceholder')} />
             </Form.Item>
             <Form.Item label={t('settings.awsOutputFormat', { defaultValue: 'Output Format' })} field='output'>
               <Select

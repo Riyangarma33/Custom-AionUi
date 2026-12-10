@@ -202,5 +202,9 @@
   },
   "selectedCount": "選択済み {{count}}",
   "selectedSkills": "選択済みスキル",
-  "aiAssistant": "AI アシスタント"
+  "aiAssistant": "AI アシスタント",
+  "actions": "操作",
+  "done": "完了",
+  "open": "開く",
+  "submit": "送信"
 }

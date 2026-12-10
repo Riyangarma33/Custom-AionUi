@@ -202,5 +202,9 @@
   },
   "selectedCount": "선택됨 {{count}}",
   "selectedSkills": "선택된 스킬",
-  "aiAssistant": "AI 어시스턴트"
+  "aiAssistant": "AI 어시스턴트",
+  "actions": "작업",
+  "done": "완료",
+  "open": "열기",
+  "submit": "제출"
 }

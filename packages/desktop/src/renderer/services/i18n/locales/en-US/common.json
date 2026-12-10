@@ -202,5 +202,9 @@
   },
   "selectedCount": "Selected {{count}}",
   "selectedSkills": "Selected skills",
-  "aiAssistant": "AI Assistant"
+  "aiAssistant": "AI Assistant",
+  "actions": "Actions",
+  "done": "Done",
+  "open": "Open",
+  "submit": "Submit"
 }
