@@ -248,6 +248,7 @@ function DiagramZoomOverlay({ svg, onClose, ariaLabel, panelBackground }: Diagra
         <button
           type='button'
           data-testid='diagram-overlay-zoom-out'
+          aria-label={t('preview.zoomOut')}
           title={t('preview.zoomOut')}
           style={toolbarButtonStyle}
           onClick={() => zoomBy(1 / BUTTON_ZOOM_FACTOR)}
@@ -257,6 +258,7 @@ function DiagramZoomOverlay({ svg, onClose, ariaLabel, panelBackground }: Diagra
         <button
           type='button'
           data-testid='diagram-overlay-zoom-in'
+          aria-label={t('preview.zoomIn')}
           title={t('preview.zoomIn')}
           style={toolbarButtonStyle}
           onClick={() => zoomBy(BUTTON_ZOOM_FACTOR)}
@@ -266,6 +268,7 @@ function DiagramZoomOverlay({ svg, onClose, ariaLabel, panelBackground }: Diagra
         <button
           type='button'
           data-testid='diagram-overlay-zoom-reset'
+          aria-label={t('preview.zoomReset')}
           title={t('preview.zoomReset')}
           style={toolbarButtonStyle}
           onClick={resetView}
@@ -275,6 +278,7 @@ function DiagramZoomOverlay({ svg, onClose, ariaLabel, panelBackground }: Diagra
         <button
           type='button'
           data-testid='diagram-overlay-close'
+          aria-label={t('common.close')}
           title={t('common.close')}
           style={toolbarButtonStyle}
           onClick={onClose}

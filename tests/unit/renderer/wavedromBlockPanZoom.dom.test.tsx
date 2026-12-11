@@ -6,6 +6,7 @@
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 
 const renderAnyMock = vi.hoisted(() => vi.fn());
@@ -45,19 +46,11 @@ vi.mock('@/renderer/utils/ui/clipboard', () => ({
 }));
 
 // icon-park icons render as clickable spans that forward data-testid/title/onClick.
-const makeIcon = vi.hoisted(
-  () =>
-    (name: string) =>
-    ({
-      ['data-testid']: testId,
-      title,
-      onClick,
-    }: {
-      ['data-testid']?: string;
-      title?: string;
-      onClick?: () => void;
-    }) => <span data-icon={name} data-testid={testId} title={title} onClick={onClick} />
-);
+// Extra props are spread through, matching the real @icon-park/react behaviour the
+// a11y assertions rely on.
+const makeIcon = vi.hoisted(() => (name: string) => (props: Record<string, unknown>) => (
+  <span data-icon={name} {...props} />
+));
 
 vi.mock('@icon-park/react', () => ({
   Copy: makeIcon('copy'),
@@ -163,6 +156,46 @@ describe('WavedromBlock pan/zoom', () => {
     const inner = diagram.firstElementChild as HTMLElement;
     expect(inner.style.transform).toContain('translate(50px, 30px)');
     expect(screen.queryByTestId('diagram-zoom-overlay')).toBeNull();
+  });
+
+  // Phase 3.14 companion a11y fix (same defect class as the Mermaid block).
+  it('exposes the zoom controls as named buttons and keeps the test ids stable', () => {
+    render(<WavedromBlock code={VALID_WAVEJSON} enablePanZoom />);
+
+    const zoomIn = screen.getByRole('button', { name: 'preview.zoomIn' });
+    expect(zoomIn).toBe(screen.getByTestId('wavedrom-zoom-in'));
+    expect(zoomIn.tagName).toBe('BUTTON');
+    expect(screen.getByTestId('wavedrom-zoom-out').tagName).toBe('BUTTON');
+    expect(screen.getByTestId('wavedrom-zoom-reset').tagName).toBe('BUTTON');
+    expect(screen.getByTestId('wavedrom-copy').querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('activates zoom and reset from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<WavedromBlock code={VALID_WAVEJSON} enablePanZoom />);
+    const inner = (screen.getByTestId('wavedrom-diagram') as HTMLElement).firstElementChild as HTMLElement;
+
+    const zoomIn = screen.getByTestId('wavedrom-zoom-in');
+    zoomIn.focus();
+    await user.keyboard('{Enter}');
+    expect(inner.style.transform).toContain('scale(1.25)');
+
+    const reset = screen.getByTestId('wavedrom-zoom-reset');
+    reset.focus();
+    await user.keyboard('{Enter}');
+    expect(inner.style.transform).toContain('translate(0px, 0px) scale(1)');
+  });
+
+  it('opens the static diagram overlay from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<WavedromBlock code={VALID_WAVEJSON} />);
+    const diagram = screen.getByTestId('wavedrom-diagram');
+
+    expect(diagram.getAttribute('role')).toBe('button');
+    expect(diagram.getAttribute('tabindex')).toBe('0');
+    diagram.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('diagram-zoom-overlay')).toBeInTheDocument();
   });
 
   it('closes the zoom overlay via its close button', () => {

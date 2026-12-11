@@ -13,6 +13,7 @@ import SyntaxHighlighter from 'react-syntax-highlighter';
 import { vs, vs2015 } from 'react-syntax-highlighter/dist/esm/styles/hljs';
 import { copyText } from '@/renderer/utils/ui/clipboard';
 import MermaidBlock from './MermaidBlock';
+import MarkdownIconButton from './MarkdownIconButton';
 import WavedromBlock from './WavedromBlock';
 import { formatCode, getDiffLineStyle } from './markdownUtils';
 
@@ -164,35 +165,21 @@ function CodeBlock(props: CodeBlockProps) {
             style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             {canCollapse && (
-              <span title={expanded ? t('common.collapse') : t('common.expand')} style={{ display: 'flex' }}>
+              <MarkdownIconButton
+                label={expanded ? t('common.collapse') : t('common.expand')}
+                onClick={toggleExpanded}
+                style={{ display: 'flex' }}
+              >
                 {expanded ? (
-                  <Up
-                    theme='outline'
-                    size='14'
-                    style={{ cursor: 'pointer', display: 'block' }}
-                    fill={iconFill}
-                    onClick={toggleExpanded}
-                  />
+                  <Up aria-hidden='true' theme='outline' size='14' fill={iconFill} />
                 ) : (
-                  <Down
-                    theme='outline'
-                    size='14'
-                    style={{ cursor: 'pointer', display: 'block' }}
-                    fill={iconFill}
-                    onClick={toggleExpanded}
-                  />
+                  <Down aria-hidden='true' theme='outline' size='14' fill={iconFill} />
                 )}
-              </span>
+              </MarkdownIconButton>
             )}
-            <span title={t('common.copy')} style={{ display: 'flex' }}>
-              <Copy
-                theme='outline'
-                size='14'
-                style={{ cursor: 'pointer', display: 'block' }}
-                fill={iconFill}
-                onClick={handleCopy}
-              />
-            </span>
+            <MarkdownIconButton label={t('common.copy')} onClick={handleCopy} style={{ display: 'flex' }}>
+              <Copy aria-hidden='true' theme='outline' size='14' fill={iconFill} />
+            </MarkdownIconButton>
           </div>
         </div>
 
@@ -241,15 +228,27 @@ function CodeBlock(props: CodeBlockProps) {
 
         {/* Footer */}
         {canCollapse && (
-          <div
+          <button
+            type='button'
+            // The whole footer row is the control, so it needs to be a real button:
+            // as a <div onClick> it was mouse-only.
+            aria-expanded={expanded}
+            aria-label={
+              expanded ? t('common.collapse') : t('common.viewMoreLines', { count: totalLines - PREVIEW_LINES })
+            }
             style={{
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
+              width: '100%',
               padding: '6px 12px',
               cursor: 'pointer',
               gap: '4px',
+              border: 'none',
               borderTop: `1px solid ${borderColor}`,
+              background: 'transparent',
+              font: 'inherit',
+              color: 'inherit',
             }}
             onClick={toggleExpanded}
           >
@@ -257,11 +256,11 @@ function CodeBlock(props: CodeBlockProps) {
               {expanded ? t('common.collapse') : t('common.viewMoreLines', { count: totalLines - PREVIEW_LINES })}
             </span>
             {expanded ? (
-              <Up theme='outline' size='12' fill={footerTextColor} />
+              <Up aria-hidden='true' theme='outline' size='12' fill={footerTextColor} />
             ) : (
-              <Down theme='outline' size='12' fill={footerTextColor} />
+              <Down aria-hidden='true' theme='outline' size='12' fill={footerTextColor} />
             )}
-          </div>
+          </button>
         )}
       </div>
     </div>

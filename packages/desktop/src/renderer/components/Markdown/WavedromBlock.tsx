@@ -18,6 +18,7 @@ import { Copy, PreviewOpen, Refresh, ZoomIn, ZoomOut } from '@icon-park/react';
 import { usePreviewContext } from '@/renderer/pages/conversation/Preview';
 import { copyText } from '@/renderer/utils/ui/clipboard';
 import DiagramZoomOverlay from './DiagramZoomOverlay';
+import MarkdownIconButton from './MarkdownIconButton';
 import { withResponsiveSvg } from './markdownUtils';
 
 type WavedromBlockProps = {
@@ -350,8 +351,18 @@ function WavedromBlock({ code, style, showOpenInPanelButton = true, enablePanZoo
                     fontSize: '12px',
                     lineHeight: '20px',
                   }}
+                  role='button'
+                  tabIndex={0}
+                  aria-pressed={viewMode === 'preview'}
                   onMouseDown={(event: React.MouseEvent) => {
                     if (event.button === 0) {
+                      event.preventDefault();
+                      preferredViewModeRef.current = 'preview';
+                      setViewMode('preview');
+                    }
+                  }}
+                  onKeyDown={(event: React.KeyboardEvent) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
                       preferredViewModeRef.current = 'preview';
                       setViewMode('preview');
@@ -368,8 +379,18 @@ function WavedromBlock({ code, style, showOpenInPanelButton = true, enablePanZoo
                     fontSize: '12px',
                     lineHeight: '20px',
                   }}
+                  role='button'
+                  tabIndex={0}
+                  aria-pressed={viewMode === 'source'}
                   onMouseDown={(event: React.MouseEvent) => {
                     if (event.button === 0) {
+                      event.preventDefault();
+                      preferredViewModeRef.current = 'source';
+                      setViewMode('source');
+                    }
+                  }}
+                  onKeyDown={(event: React.KeyboardEvent) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
                       preferredViewModeRef.current = 'source';
                       setViewMode('source');
@@ -384,57 +405,46 @@ function WavedromBlock({ code, style, showOpenInPanelButton = true, enablePanZoo
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
             {enablePanZoom && svg && viewMode === 'preview' && (
               <>
-                <ZoomOut
-                  data-testid='wavedrom-zoom-out'
-                  theme='outline'
-                  size='16'
-                  style={{ cursor: 'pointer', flexShrink: 0 }}
-                  fill='var(--text-secondary)'
-                  title={t('preview.zoomOut')}
+                <MarkdownIconButton
+                  label={t('preview.zoomOut')}
+                  testId='wavedrom-zoom-out'
                   onClick={() => zoomBy(-WAVE_ZOOM_STEP)}
-                />
-                <ZoomIn
-                  data-testid='wavedrom-zoom-in'
-                  theme='outline'
-                  size='16'
-                  style={{ cursor: 'pointer', flexShrink: 0 }}
-                  fill='var(--text-secondary)'
-                  title={t('preview.zoomIn')}
+                >
+                  <ZoomOut aria-hidden='true' theme='outline' size='16' fill='var(--text-secondary)' />
+                </MarkdownIconButton>
+                <MarkdownIconButton
+                  label={t('preview.zoomIn')}
+                  testId='wavedrom-zoom-in'
                   onClick={() => zoomBy(WAVE_ZOOM_STEP)}
-                />
-                <Refresh
-                  data-testid='wavedrom-zoom-reset'
-                  theme='outline'
-                  size='16'
-                  style={{ cursor: 'pointer', flexShrink: 0 }}
-                  fill='var(--text-secondary)'
-                  title={t('preview.zoomReset')}
+                >
+                  <ZoomIn aria-hidden='true' theme='outline' size='16' fill='var(--text-secondary)' />
+                </MarkdownIconButton>
+                <MarkdownIconButton
+                  label={t('preview.zoomReset')}
+                  testId='wavedrom-zoom-reset'
                   onClick={resetTransform}
-                />
+                >
+                  <Refresh aria-hidden='true' theme='outline' size='16' fill='var(--text-secondary)' />
+                </MarkdownIconButton>
               </>
             )}
             {showOpenInPanelButton && (
-              <PreviewOpen
-                data-testid='wavedrom-open-in-panel'
-                theme='outline'
-                size='18'
-                style={{ cursor: 'pointer', flexShrink: 0 }}
-                fill='var(--text-secondary)'
-                title={t('preview.openInPanelTooltip')}
+              <MarkdownIconButton
+                label={t('preview.openInPanelTooltip')}
+                testId='wavedrom-open-in-panel'
                 onClick={() => {
                   openPreview(`\`\`\`wavedrom\n${code}\n\`\`\``, 'markdown', {
                     title: previewTitle,
                     editable: false,
                   });
                 }}
-              />
+              >
+                <PreviewOpen aria-hidden='true' theme='outline' size='18' fill='var(--text-secondary)' />
+              </MarkdownIconButton>
             )}
-            <Copy
-              data-testid='wavedrom-copy'
-              theme='outline'
-              size='18'
-              style={{ cursor: 'pointer', flexShrink: 0 }}
-              fill='var(--text-secondary)'
+            <MarkdownIconButton
+              label={t('common.copy')}
+              testId='wavedrom-copy'
               onClick={() => {
                 void copyText(code)
                   .then(() => {
@@ -444,7 +454,9 @@ function WavedromBlock({ code, style, showOpenInPanelButton = true, enablePanZoo
                     Message.error(t('common.copyFailed'));
                   });
               }}
-            />
+            >
+              <Copy aria-hidden='true' theme='outline' size='18' fill='var(--text-secondary)' />
+            </MarkdownIconButton>
           </div>
         </div>
 
@@ -479,6 +491,15 @@ function WavedromBlock({ code, style, showOpenInPanelButton = true, enablePanZoo
           ) : (
             <div
               data-testid='wavedrom-diagram'
+              role='button'
+              tabIndex={0}
+              aria-label={t('preview.openInPanelTooltip')}
+              onKeyDown={(event: React.KeyboardEvent) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setIsZoomOpen(true);
+                }
+              }}
               style={{
                 backgroundColor: panelBackground,
                 padding: '12px',

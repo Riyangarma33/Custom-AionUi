@@ -6,6 +6,7 @@
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import mermaid from 'mermaid';
 import { LayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import React from 'react';
@@ -38,19 +39,12 @@ vi.mock('@/renderer/utils/ui/clipboard', () => ({
 }));
 
 // icon-park icons render as clickable spans that forward data-testid/title/onClick.
-const makeIcon = vi.hoisted(
-  () =>
-    (name: string) =>
-    ({
-      ['data-testid']: testId,
-      title,
-      onClick,
-    }: {
-      ['data-testid']?: string;
-      title?: string;
-      onClick?: () => void;
-    }) => <span data-icon={name} data-testid={testId} title={title} onClick={onClick} />
-);
+// Extra props (aria-hidden, fill, size, style) are spread through as well, which is
+// what the real @icon-park/react IconConverter does with everything outside its
+// own config key list — the a11y assertions below depend on that fidelity.
+const makeIcon = vi.hoisted(() => (name: string) => (props: Record<string, unknown>) => (
+  <span data-icon={name} {...props} />
+));
 
 vi.mock('@icon-park/react', () => ({
   Copy: makeIcon('copy'),
@@ -327,5 +321,103 @@ describe('MermaidBlock pan/zoom', () => {
     const inner = diagram.firstElementChild as HTMLElement;
     expect(inner.style.transform).toContain('translate(50px, 30px)');
     expect(screen.queryByTestId('mermaid-zoom-overlay')).toBeNull();
+  });
+
+  // Phase 3.14 companion a11y fix: these controls used to be bare <svg>/<div>
+  // elements with only onClick + cursor:pointer — unreachable by keyboard,
+  // unnamed for screen readers, and invisible to semantic DOM indexers.
+  it('exposes the zoom controls as real buttons with accessible names', async () => {
+    render(<MermaidBlock code={'graph TD; A-->B'} enablePanZoom />);
+    await screen.findByTestId('mermaid-diagram');
+
+    const zoomIn = screen.getByRole('button', { name: 'preview.zoomIn' });
+    const zoomOut = screen.getByRole('button', { name: 'preview.zoomOut' });
+    const reset = screen.getByRole('button', { name: 'preview.zoomReset' });
+
+    // data-testid values are unchanged and still resolve (Phase 3.13 tests and the
+    // browser-subagent's query_elements both key off them).
+    expect(zoomIn).toBe(screen.getByTestId('mermaid-zoom-in'));
+    expect(zoomOut).toBe(screen.getByTestId('mermaid-zoom-out'));
+    expect(reset).toBe(screen.getByTestId('mermaid-zoom-reset'));
+    expect(zoomIn.tagName).toBe('BUTTON');
+    expect(zoomIn.getAttribute('type')).toBe('button');
+  });
+
+  it('applies and resets the transform from the keyboard, not only from a click', async () => {
+    const user = userEvent.setup();
+    render(<MermaidBlock code={'graph TD; A-->B'} enablePanZoom />);
+    const diagram = await screen.findByTestId('mermaid-diagram');
+    const inner = diagram.firstElementChild as HTMLElement;
+
+    // jsdom does not synthesize a <button> activation from a raw keydown, so this
+    // goes through user-event, which implements the browser's activation behaviour.
+    const press = async (testId: string, key: string) => {
+      const control = screen.getByTestId(testId);
+      control.focus();
+      expect(document.activeElement).toBe(control);
+      await user.keyboard(`{${key}}`);
+    };
+
+    await press('mermaid-zoom-out', 'Enter');
+    expect(inner.style.transform).toContain('scale(0.75)');
+
+    await press('mermaid-zoom-in', 'Enter');
+    expect(inner.style.transform).toContain('scale(1)');
+
+    await press('mermaid-zoom-reset', ' ');
+    expect(inner.style.transform).toContain('translate(0px, 0px) scale(1)');
+  });
+
+  it('keeps the controls in the tab order and hides the glyph from the a11y tree', async () => {
+    const user = userEvent.setup();
+    render(<MermaidBlock code={'graph TD; A-->B'} enablePanZoom />);
+    await screen.findByTestId('mermaid-diagram');
+
+    // Sequential tabbing must actually reach every control (a tabindex="-1" or a
+    // non-focusable <svg>/<div> would break this chain).
+    const order = [
+      'preview.preview',
+      'preview.source',
+      'mermaid-zoom-out',
+      'mermaid-zoom-in',
+      'mermaid-zoom-reset',
+      'mermaid-copy',
+    ];
+    const reached: string[] = [];
+    for (let i = 0; i < order.length + 2; i++) {
+      await user.tab();
+      const active = document.activeElement as HTMLElement | null;
+      if (!active) break;
+      const marker = active.getAttribute('data-testid') ?? active.textContent?.trim() ?? '';
+      if (order.includes(marker) && !reached.includes(marker)) reached.push(marker);
+    }
+    expect(reached).toEqual(order);
+
+    // The icon itself must not double-announce inside the named button.
+    expect(screen.getByTestId('mermaid-copy').querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('opens the zoom overlay from the keyboard on the pan viewport', async () => {
+    render(<MermaidBlock code={'graph TD; A-->B'} />);
+    const diagram = await screen.findByTestId('mermaid-diagram');
+
+    // Without enablePanZoom the diagram container is itself the click-to-zoom control.
+    expect(diagram.getAttribute('role')).toBe('button');
+    expect(diagram.getAttribute('tabindex')).toBe('0');
+    fireEvent.keyDown(diagram, { key: 'Enter' });
+    expect(screen.getByTestId('diagram-zoom-overlay')).toBeInTheDocument();
+  });
+
+  it('switches preview/source with the keyboard while preserving the mousedown behaviour', async () => {
+    render(<MermaidBlock code={'graph TD; A-->B'} enablePanZoom />);
+    await screen.findByTestId('mermaid-diagram');
+
+    const source = screen.getByRole('button', { name: 'preview.source' });
+    fireEvent.keyDown(source, { key: 'Enter' });
+    expect(screen.getByTestId('mermaid-source')).toBeInTheDocument();
+
+    const preview = screen.getByRole('button', { name: 'preview.preview' });
+    fireEvent.keyDown(preview, { key: 'Enter' });
+    expect(screen.getByTestId('mermaid-diagram')).toBeInTheDocument();
   });
 });
