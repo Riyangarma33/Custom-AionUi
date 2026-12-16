@@ -1,4 +1,17 @@
 {
+  "suggestChips": {
+    "rowLabel": "返信の候補",
+    "refreshButton": "候補を更新",
+    "refreshing": "候補を更新中…",
+    "refreshRetry": "候補を更新できませんでした。再試行してください。",
+    "refreshRateLimited": "更新回数の上限に達しました。後でもう一度お試しください。",
+    "actionAppend": "下書きに追加",
+    "actionReplace": "下書きを置換",
+    "actionCancel": "キャンセル",
+    "provenanceFallback": "この回答向けに生成されたものではない一般的な候補",
+    "chipAriaLabel": "下書きに入力：{{text}}",
+    "fallback": { "summarize": "これを要約して", "explainSimply": "もっと簡単に説明して", "concreteExample": "具体例を挙げて" }
+  },
   "welcome": {
     "title": "Hi、今日の予定は何ですか？",
     "placeholder": "メッセージの送信、ファイルの追加、フォルダーの追加、スケジュールタスクの作成、または / でコマンド呼び出し...",

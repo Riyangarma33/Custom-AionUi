@@ -457,6 +457,17 @@ export const conversation = {
     (p) => `/api/conversations/${p.conversation_id}/asks/${encodeURIComponent(p.request_id)}/answer`,
     (p) => (p.decline ? { decline: true } : { answers: p.answers ?? [] })
   ),
+  readSuggestions: httpGet<ConversationSuggestion, { conversation_id: string }>(
+    (p) => `/api/conversations/${p.conversation_id}/suggestions`
+  ),
+  refreshSuggestions: httpPost<
+    ConversationSuggestion,
+    { conversation_id: string; epoch: string; source_message_id: string; source_revision: string; generation: number }
+  >(
+    (p) => `/api/conversations/${p.conversation_id}/suggestions/refresh`,
+    ({ conversation_id: _conversationId, ...body }) => body
+  ),
+  suggestionStream: wsEmitter<ConversationSuggestion>('conversation.suggestion'),
   listArtifacts: httpGet<IConversationArtifact[], { conversation_id: string }>(
     (p) => `/api/conversations/${p.conversation_id}/artifacts`
   ),
@@ -1992,6 +2003,21 @@ export interface IResponseMessage {
   /** Replace accumulated text for the same msg_id instead of appending. */
   replace?: boolean;
 }
+
+export type ConversationSuggestion = {
+  conversation_id: string;
+  epoch: string;
+  source_message_id: string | null;
+  source_revision: string | null;
+  generation: number;
+  outcome: 'ready' | 'none' | 'failed' | 'unsupported';
+  provenance: 'model' | 'fallback';
+  choices: string[];
+  eligible: boolean;
+  cache_miss: boolean;
+  refreshing: boolean;
+  retry: boolean;
+};
 
 export type IConversationArtifactKind = 'cron_trigger' | 'skill_suggest';
 export type IConversationArtifactStatus = 'active' | 'pending' | 'dismissed' | 'saved';

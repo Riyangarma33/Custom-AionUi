@@ -8,12 +8,14 @@ import type { IConversationMcpStatus } from '@/common/config/storage';
 import type { ChatFileRef } from '@/common/types/chatFile';
 import type { ConversationContextValue } from '@/renderer/hooks/context/ConversationContext';
 import { ConversationProvider } from '@/renderer/hooks/context/ConversationContext';
+import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import ConversationPlanBar from '@renderer/pages/conversation/PlanBar/ConversationPlanBar';
 import { usePlanRecovery } from '@renderer/pages/conversation/PlanBar/usePlanRecovery';
 import { CHAT_SURFACE_CONTAINER_CLASS } from '@/renderer/pages/conversation/utils/chatSurfaceWidth';
 import FlexFullContainer from '@renderer/components/layout/FlexFullContainer';
 import MessageList from '@renderer/pages/conversation/Messages/MessageList';
 import RevertDock from '@renderer/pages/conversation/components/RevertDock';
+import SuggestionChips from '@renderer/pages/conversation/components/SuggestionChips';
 import { ConversationArtifactProvider } from '@renderer/pages/conversation/Messages/artifacts';
 import {
   MessageListLoadingProvider,
@@ -66,6 +68,7 @@ const AionrsChat: React.FC<{
   usePendingConfirmationsRecovery(conversation_id);
   usePlanRecovery(conversation_id);
 
+  const isMobile = useLayoutContext()?.isMobile ?? false;
   const list = useMessageList();
   const [pendingRevert, setPendingRevert] = useState<{
     targetMessageId: string;
@@ -164,6 +167,7 @@ const AionrsChat: React.FC<{
             <MessageList className='flex-1' emptySlot={emptySlot} />
           </FlexFullContainer>
           <ConversationPlanBar conversation_id={conversation_id} />
+          {!pendingRevert && !teamRuntime && <SuggestionChips conversation_id={conversation_id} isMobile={isMobile} />}
           {pendingRevert && <RevertDock rolledBackCount={rolledBackCount} onRestore={handleCancelRevert} />}
           <AionrsSendBox
             conversation_id={conversation_id}

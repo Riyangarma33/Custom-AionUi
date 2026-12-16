@@ -1,4 +1,17 @@
 {
+  "suggestChips": {
+    "rowLabel": "Önerilen yanıtlar",
+    "refreshButton": "Önerileri yenile",
+    "refreshing": "Öneriler yenileniyor…",
+    "refreshRetry": "Öneriler yenilenemedi. Tekrar deneyin.",
+    "refreshRateLimited": "Yenileme sınırına ulaşıldı. Daha sonra tekrar deneyin.",
+    "actionAppend": "Taslağa ekle",
+    "actionReplace": "Taslağı değiştir",
+    "actionCancel": "İptal",
+    "provenanceFallback": "Bu yanıt için üretilmemiş genel öneriler",
+    "chipAriaLabel": "Taslağı şununla doldur: {{text}}",
+    "fallback": { "summarize": "Bunu özetle", "explainSimply": "Daha basit açıkla", "concreteExample": "Somut bir örnek ver" }
+  },
   "welcome": {
     "title": "Merhaba, bugünkü planın nedir?",
     "placeholder": "Mesaj gönder, dosya yükle, klasör aç veya komutlar için / yaz...",

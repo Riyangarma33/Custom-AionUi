@@ -7,6 +7,7 @@
 import type { IConversationMcpStatus } from '@/common/config/storage';
 import type { ChatFileRef } from '@/common/types/chatFile';
 import { ConversationProvider } from '@/renderer/hooks/context/ConversationContext';
+import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import ConversationPlanBar from '@renderer/pages/conversation/PlanBar/ConversationPlanBar';
 import { usePlanRecovery } from '@renderer/pages/conversation/PlanBar/usePlanRecovery';
 import { CHAT_SURFACE_CONTAINER_CLASS } from '@/renderer/pages/conversation/utils/chatSurfaceWidth';
@@ -26,6 +27,7 @@ import HOC from '@renderer/utils/ui/HOC';
 import React from 'react';
 import AcpE2EStreamInjector from './AcpE2EStreamInjector';
 import AcpSendBox from './AcpSendBox';
+import SuggestionChips from '@renderer/pages/conversation/components/SuggestionChips';
 import { useAcpMessage } from './useAcpMessage';
 
 const AcpChat: React.FC<{
@@ -67,6 +69,7 @@ const AcpChat: React.FC<{
   usePendingConfirmationsRecovery(conversation_id);
   usePlanRecovery(conversation_id);
   const teamPermission = useTeamPermission();
+  const isMobile = useLayoutContext()?.isMobile ?? false;
   const messageState = useAcpMessage(conversation_id, {
     skipWarmup: Boolean(teamPermission),
     prepareRuntime: teamPermission?.warmupSession,
@@ -95,6 +98,7 @@ const AcpChat: React.FC<{
           </FlexFullContainer>
           <AcpE2EStreamInjector conversationId={conversation_id} />
           <ConversationPlanBar conversation_id={conversation_id} />
+          {!hideSendBox && !teamRuntime && <SuggestionChips conversation_id={conversation_id} isMobile={isMobile} />}
           {!hideSendBox && (
             <AcpSendBox
               conversation_id={conversation_id}

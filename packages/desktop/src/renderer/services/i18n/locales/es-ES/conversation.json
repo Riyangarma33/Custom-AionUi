@@ -1,4 +1,17 @@
 {
+  "suggestChips": {
+    "rowLabel": "Respuestas sugeridas",
+    "refreshButton": "Actualizar sugerencias",
+    "refreshing": "Actualizando sugerencias…",
+    "refreshRetry": "No se pudieron actualizar las sugerencias. Inténtalo de nuevo.",
+    "refreshRateLimited": "Se alcanzó el límite. Inténtalo más tarde.",
+    "actionAppend": "Añadir al borrador",
+    "actionReplace": "Reemplazar borrador",
+    "actionCancel": "Cancelar",
+    "provenanceFallback": "Sugerencias generales, no generadas para esta respuesta",
+    "chipAriaLabel": "Rellenar el borrador con: {{text}}",
+    "fallback": { "summarize": "Resume esto", "explainSimply": "Explícalo de forma más sencilla", "concreteExample": "Da un ejemplo concreto" }
+  },
   "welcome": {
     "title": "Hola, ¿qué tienes planeado hoy?",
     "placeholder": "Envía un mensaje, sube archivos, abre una carpeta, crea una tarea programada o escribe / para ver los comandos...",

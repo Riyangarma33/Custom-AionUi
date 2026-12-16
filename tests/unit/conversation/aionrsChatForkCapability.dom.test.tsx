@@ -42,6 +42,11 @@ vi.mock('@renderer/pages/conversation/PlanBar/ConversationPlanBar', () => ({
   default: () => null,
 }));
 
+// Recommendation UI is independently exercised by SuggestionChips.dom.test.tsx.
+vi.mock('@renderer/pages/conversation/components/SuggestionChips', () => ({
+  default: () => null,
+}));
+
 vi.mock('@renderer/pages/conversation/PlanBar/usePlanRecovery', () => ({
   __esModule: true,
   usePlanRecovery: () => {},

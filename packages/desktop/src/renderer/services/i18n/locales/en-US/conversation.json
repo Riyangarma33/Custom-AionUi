@@ -1,4 +1,21 @@
 {
+  "suggestChips": {
+    "rowLabel": "Suggested replies",
+    "refreshButton": "Refresh suggestions",
+    "refreshing": "Refreshing suggestions…",
+    "refreshRetry": "Suggestions could not be refreshed. Try again.",
+    "refreshRateLimited": "Refresh limit reached. Please try again later.",
+    "actionAppend": "Append to draft",
+    "actionReplace": "Replace draft",
+    "actionCancel": "Cancel",
+    "provenanceFallback": "General suggestions, not generated for this answer",
+    "chipAriaLabel": "Fill draft with: {{text}}",
+    "fallback": {
+      "summarize": "Summarize this",
+      "explainSimply": "Explain it more simply",
+      "concreteExample": "Give a concrete example"
+    }
+  },
   "welcome": {
     "title": "Hi, what's your plan for today?",
     "placeholder": "Send a message, upload files, open a folder, create a scheduled task, or type / for commands...",

@@ -1,4 +1,17 @@
 {
+  "suggestChips": {
+    "rowLabel": "추천 답장",
+    "refreshButton": "추천 새로고침",
+    "refreshing": "추천을 새로고치는 중…",
+    "refreshRetry": "추천을 새로고칠 수 없습니다. 다시 시도하세요.",
+    "refreshRateLimited": "새로고침 한도에 도달했습니다. 나중에 다시 시도하세요.",
+    "actionAppend": "초안에 추가",
+    "actionReplace": "초안 바꾸기",
+    "actionCancel": "취소",
+    "provenanceFallback": "이 답변에 맞춰 생성되지 않은 일반 추천",
+    "chipAriaLabel": "초안에 입력: {{text}}",
+    "fallback": { "summarize": "이 내용을 요약해 줘", "explainSimply": "더 쉽게 설명해 줘", "concreteExample": "구체적인 예를 들어 줘" }
+  },
   "welcome": {
     "title": "안녕하세요, 오늘의 계획은 무엇인가요?",
     "placeholder": "메시지 전송, 파일 업로드, 폴더 열기, 예약 작업 만들기 또는 / 로 명령 호출...",

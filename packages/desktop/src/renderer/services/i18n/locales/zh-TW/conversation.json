@@ -1,4 +1,17 @@
 {
+  "suggestChips": {
+    "rowLabel": "建議回覆",
+    "refreshButton": "重新整理建議",
+    "refreshing": "正在重新整理建議…",
+    "refreshRetry": "無法重新整理建議，請重試。",
+    "refreshRateLimited": "已達重新整理次數上限，請稍後重試。",
+    "actionAppend": "附加到草稿",
+    "actionReplace": "取代草稿",
+    "actionCancel": "取消",
+    "provenanceFallback": "通用建議，並非針對此回答產生",
+    "chipAriaLabel": "將草稿填入：{{text}}",
+    "fallback": { "summarize": "總結一下", "explainSimply": "解釋得更簡單些", "concreteExample": "給一個具體例子" }
+  },
   "welcome": {
     "title": "Hi，今天有什麼安排？",
     "placeholder": "發送訊息、上傳檔案、開啟資料夾、建立定時任務，或輸入 / 喚起命令...",

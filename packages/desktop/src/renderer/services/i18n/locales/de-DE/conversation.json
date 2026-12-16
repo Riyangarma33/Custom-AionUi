@@ -1,4 +1,17 @@
 {
+  "suggestChips": {
+    "rowLabel": "Antwortvorschläge",
+    "refreshButton": "Vorschläge aktualisieren",
+    "refreshing": "Vorschläge werden aktualisiert…",
+    "refreshRetry": "Vorschläge konnten nicht aktualisiert werden. Erneut versuchen.",
+    "refreshRateLimited": "Aktualisierungslimit erreicht. Bitte später erneut versuchen.",
+    "actionAppend": "An Entwurf anhängen",
+    "actionReplace": "Entwurf ersetzen",
+    "actionCancel": "Abbrechen",
+    "provenanceFallback": "Allgemeine Vorschläge, nicht für diese Antwort generiert",
+    "chipAriaLabel": "Entwurf ausfüllen mit: {{text}}",
+    "fallback": { "summarize": "Fasse das zusammen", "explainSimply": "Erkläre es einfacher", "concreteExample": "Gib ein konkretes Beispiel" }
+  },
   "welcome": {
     "title": "Hallo, was hast du heute vor?",
     "placeholder": "Nachricht senden, Dateien hochladen, Ordner öffnen, eine geplante Aufgabe erstellen oder / für Befehle eingeben...",

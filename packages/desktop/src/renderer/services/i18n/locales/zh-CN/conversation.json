@@ -1,4 +1,17 @@
 {
+  "suggestChips": {
+    "rowLabel": "推荐回复",
+    "refreshButton": "刷新推荐",
+    "refreshing": "正在刷新推荐…",
+    "refreshRetry": "无法刷新推荐，请重试。",
+    "refreshRateLimited": "刷新次数已达上限，请稍后重试。",
+    "actionAppend": "追加到草稿",
+    "actionReplace": "替换草稿",
+    "actionCancel": "取消",
+    "provenanceFallback": "通用推荐，并非针对此回答生成",
+    "chipAriaLabel": "将草稿填为：{{text}}",
+    "fallback": { "summarize": "总结一下", "explainSimply": "解释得更简单些", "concreteExample": "给一个具体例子" }
+  },
   "welcome": {
     "title": "Hi，今天有什么安排？",
     "placeholder": "发消息、上传文件、打开文件夹、创建定时任务，或输入 / 唤起命令...",

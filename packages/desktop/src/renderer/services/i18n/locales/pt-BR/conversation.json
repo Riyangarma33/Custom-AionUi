@@ -1,4 +1,17 @@
 {
+  "suggestChips": {
+    "rowLabel": "Respostas sugeridas",
+    "refreshButton": "Atualizar sugestões",
+    "refreshing": "Atualizando sugestões…",
+    "refreshRetry": "Não foi possível atualizar as sugestões. Tente novamente.",
+    "refreshRateLimited": "Limite de atualizações atingido. Tente mais tarde.",
+    "actionAppend": "Adicionar ao rascunho",
+    "actionReplace": "Substituir rascunho",
+    "actionCancel": "Cancelar",
+    "provenanceFallback": "Sugestões gerais, não geradas para esta resposta",
+    "chipAriaLabel": "Preencher rascunho com: {{text}}",
+    "fallback": { "summarize": "Resuma isto", "explainSimply": "Explique de forma mais simples", "concreteExample": "Dê um exemplo concreto" }
+  },
   "welcome": {
     "title": "Olá, qual é o seu plano para hoje?",
     "placeholder": "Envie uma mensagem, faça upload de arquivos, abra uma pasta, crie uma tarefa agendada ou digite / para comandos...",
