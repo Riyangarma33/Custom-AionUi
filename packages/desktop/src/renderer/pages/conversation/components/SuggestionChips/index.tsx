@@ -175,9 +175,15 @@ export default function SuggestionChips({
       data-testid='suggestion-chips'
       role='group'
       aria-label={t('conversation.suggestChips.rowLabel')}
-      className={`${getChatSurfaceWidthClass()} shrink-0 min-w-0 flex items-center gap-6px py-4px`}
+      className={`${getChatSurfaceWidthClass()} min-w-0 grid grid-cols-[auto_1fr] gap-x-6px gap-y-8px px-8px mt-12px mb-16px box-border`}
     >
-      <div className='flex gap-6px min-w-0 overflow-x-auto overscroll-contain flex-1'>
+      <span className='text-13px text-t-secondary self-center font-medium'>
+        {t('conversation.suggestChips.rowLabel')}
+      </span>
+      <div
+        data-testid='suggestion-choices'
+        className={`order-last col-span-2 min-w-0 flex gap-8px ${isMobile ? 'flex-col' : 'flex-wrap'}`}
+      >
         {choices.map((choice) => (
           <Dropdown
             key={choice}
@@ -202,8 +208,8 @@ export default function SuggestionChips({
             <Button
               shape='round'
               size={isMobile ? 'default' : 'small'}
-              className='shrink-0 max-w-240px'
-              style={{ minHeight: isMobile ? 40 : 28 }}
+              className={isMobile ? 'w-full text-left' : 'max-w-full'}
+              style={{ minHeight: isMobile ? 44 : 36, height: 'auto', padding: '8px 14px', whiteSpace: 'normal' }}
               title={choice}
               aria-label={t('conversation.suggestChips.chipAriaLabel', { text: choice })}
               onClick={() => {
@@ -213,38 +219,46 @@ export default function SuggestionChips({
                 } else void insert(choice, 'replace');
               }}
             >
-              <span className='block truncate'>{choice}</span>
+              <span className='block whitespace-normal break-words leading-20px'>{choice}</span>
             </Button>
           </Dropdown>
         ))}
       </div>
-      {value.provenance === 'fallback' && (
-        <Tooltip content={t('conversation.suggestChips.provenanceFallback')}>
-          <span className='text-12px text-t-secondary' aria-label={t('conversation.suggestChips.provenanceFallback')}>
-            ⓘ
-          </span>
+      <div className='flex items-center gap-6px'>
+        {value.provenance === 'fallback' && !value.refreshing && (
+          <Tooltip content={t('conversation.suggestChips.provenanceFallback')}>
+            <span className='text-12px text-t-secondary' aria-label={t('conversation.suggestChips.provenanceFallback')}>
+              ⓘ
+            </span>
+          </Tooltip>
+        )}
+        <Tooltip
+          content={
+            rateLimited
+              ? t('conversation.suggestChips.refreshRateLimited')
+              : retry || value.retry
+                ? t('conversation.suggestChips.refreshRetry')
+                : t('conversation.suggestChips.refreshButton')
+          }
+        >
+          <Button
+            shape='circle'
+            size={isMobile ? 'large' : 'default'}
+            style={{ width: isMobile ? 44 : 32, height: isMobile ? 44 : 32, minWidth: isMobile ? 44 : 32 }}
+            loading={loading || value.refreshing}
+            disabled={loading || value.refreshing}
+            icon={<Refresh size={isMobile ? 18 : 16} />}
+            aria-label={t('conversation.suggestChips.refreshButton')}
+            onClick={() => void refresh()}
+          />
         </Tooltip>
-      )}
-      <Tooltip
-        content={
-          rateLimited
-            ? t('conversation.suggestChips.refreshRateLimited')
-            : retry || value.retry
-              ? t('conversation.suggestChips.refreshRetry')
-              : t('conversation.suggestChips.refreshButton')
+      </div>
+      <span
+        className={
+          value.refreshing && value.outcome !== 'ready' ? 'order-last col-span-2 text-12px text-t-secondary' : 'sr-only'
         }
+        role='status'
       >
-        <Button
-          shape='circle'
-          size='small'
-          loading={loading || value.refreshing}
-          disabled={loading || value.refreshing}
-          icon={<Refresh size={16} />}
-          aria-label={t('conversation.suggestChips.refreshButton')}
-          onClick={() => void refresh()}
-        />
-      </Tooltip>
-      <span className='sr-only' role='status'>
         {loading || value.refreshing
           ? t('conversation.suggestChips.refreshing')
           : rateLimited

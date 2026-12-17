@@ -175,6 +175,32 @@ describe('suggestion draft interactions', () => {
     await screen.findByText('conversation.suggestChips.fallback.summarize');
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
+  it('wraps desktop choices and keeps their full labels readable', async () => {
+    mount();
+    await screen.findByText(value.choices[0]);
+    expect(screen.getByTestId('suggestion-choices').className).toContain('flex-wrap');
+    expect(screen.getByText(value.choices[0]).className).not.toContain('truncate');
+  });
+  it('stacks full-width mobile choices with comfortable tap targets', async () => {
+    render(<SuggestionChips conversation_id='c' isMobile />);
+    const choice = await screen.findByRole('button', { name: `conversation.suggestChips.chipAriaLabel` });
+    expect(screen.getByTestId('suggestion-choices').className).toContain('flex-col');
+    expect(choice.className).toContain('w-full');
+    expect(choice.style.minHeight).toBe('44px');
+  });
+  it('uses a 13px header and an adjacent compact desktop refresh target', async () => {
+    mount();
+    const refresh = await screen.findByRole('button', { name: 'conversation.suggestChips.refreshButton' });
+    expect(screen.getByText('conversation.suggestChips.rowLabel').className).toContain('text-13px');
+    expect(screen.getByTestId('suggestion-chips').className).toContain('grid-cols-[auto_1fr]');
+    expect(refresh.style.width).toBe('32px');
+  });
+  it('provides a 44px mobile refresh hit target', async () => {
+    render(<SuggestionChips conversation_id='c' isMobile />);
+    const refresh = await screen.findByRole('button', { name: 'conversation.suggestChips.refreshButton' });
+    expect(refresh.style.width).toBe('44px');
+    expect(refresh.style.height).toBe('44px');
+  });
   it('explicit none hides the surface rather than forcing fallback', async () => {
     mocks.read.mockResolvedValue({ ...value, outcome: 'none', choices: [] });
     mount();

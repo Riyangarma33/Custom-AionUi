@@ -233,11 +233,12 @@ function Wrapper({
   children,
   messages = [createTextMessage()],
   loading = false,
-}: PropsWithChildren<{ messages?: TMessage[]; loading?: boolean }>): JSX.Element {
+  hasMoreAfter = false,
+}: PropsWithChildren<{ messages?: TMessage[]; loading?: boolean; hasMoreAfter?: boolean }>): JSX.Element {
   return (
     <MessageListLoadingProvider value={loading}>
       <MessagePaginationProvider
-        value={{ hasMoreBefore: false, hasMoreAfter: false, isLoadingBefore: false, isLoadingAnchor: false }}
+        value={{ hasMoreBefore: false, hasMoreAfter, isLoadingBefore: false, isLoadingAnchor: false }}
       >
         <MessageListProvider value={messages}>{children}</MessageListProvider>
       </MessagePaginationProvider>
@@ -262,6 +263,31 @@ describe('MessageList', () => {
       diff: 'diff',
     });
     useTeamPermissionMock.mockReturnValue(null);
+  });
+
+  it('keeps the follow-up footer inside the scrolling content after the answer', () => {
+    render(<MessageList footerSlot={<div data-testid='follow-up-footer'>Follow-ups</div>} />, {
+      wrapper: ({ children }) => <Wrapper>{children}</Wrapper>,
+    });
+    const footer = screen.getByTestId('follow-up-footer');
+    expect(screen.getByTestId('message-list-content')).toContainElement(footer);
+    expect(screen.getByTestId('message-list-scroller')).toContainElement(footer);
+    expect(footer.previousElementSibling?.getAttribute('data-message-type')).toBe('text');
+  });
+
+  it('hides current-answer follow-ups when an older history window is displayed', () => {
+    render(<MessageList footerSlot={<div>Follow-ups</div>} />, {
+      wrapper: ({ children }) => <Wrapper hasMoreAfter>{children}</Wrapper>,
+    });
+    expect(screen.queryByText('Follow-ups')).toBeNull();
+  });
+
+  it('does not render the follow-up footer instead of the empty-state content', () => {
+    render(<MessageList emptySlot={<div>Start a chat</div>} footerSlot={<div>Follow-ups</div>} />, {
+      wrapper: ({ children }) => <Wrapper messages={[]}>{children}</Wrapper>,
+    });
+    expect(screen.getByText('Start a chat')).toBeInTheDocument();
+    expect(screen.queryByText('Follow-ups')).toBeNull();
   });
 
   it('never renders a plan as a stream row (it belongs to ConversationPlanBar)', () => {

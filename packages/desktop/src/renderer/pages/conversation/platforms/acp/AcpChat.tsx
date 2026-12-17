@@ -94,11 +94,18 @@ const AcpChat: React.FC<{
       <ConversationArtifactProvider conversation_id={conversation_id}>
         <div className={`${CHAT_SURFACE_CONTAINER_CLASS} flex-1 flex flex-col px-20px min-h-0`}>
           <FlexFullContainer>
-            <MessageList className='flex-1' emptySlot={emptySlot} />
+            <MessageList
+              className='flex-1'
+              emptySlot={emptySlot}
+              footerSlot={
+                !hideSendBox && !teamRuntime ? (
+                  <SuggestionChips conversation_id={conversation_id} isMobile={isMobile} />
+                ) : null
+              }
+            />
           </FlexFullContainer>
           <AcpE2EStreamInjector conversationId={conversation_id} />
           <ConversationPlanBar conversation_id={conversation_id} />
-          {!hideSendBox && !teamRuntime && <SuggestionChips conversation_id={conversation_id} isMobile={isMobile} />}
           {!hideSendBox && (
             <AcpSendBox
               conversation_id={conversation_id}

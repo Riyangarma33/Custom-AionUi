@@ -164,10 +164,17 @@ const AionrsChat: React.FC<{
       <ConversationArtifactProvider conversation_id={conversation_id}>
         <div className={`${CHAT_SURFACE_CONTAINER_CLASS} flex-1 flex flex-col px-20px min-h-0`}>
           <FlexFullContainer>
-            <MessageList className='flex-1' emptySlot={emptySlot} />
+            <MessageList
+              className='flex-1'
+              emptySlot={emptySlot}
+              footerSlot={
+                !pendingRevert && !teamRuntime ? (
+                  <SuggestionChips conversation_id={conversation_id} isMobile={isMobile} />
+                ) : null
+              }
+            />
           </FlexFullContainer>
           <ConversationPlanBar conversation_id={conversation_id} />
-          {!pendingRevert && !teamRuntime && <SuggestionChips conversation_id={conversation_id} isMobile={isMobile} />}
           {pendingRevert && <RevertDock rolledBackCount={rolledBackCount} onRestore={handleCancelRevert} />}
           <AionrsSendBox
             conversation_id={conversation_id}
