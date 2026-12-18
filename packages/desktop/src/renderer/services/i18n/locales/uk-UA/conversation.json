@@ -10,7 +10,11 @@
     "actionCancel": "Скасувати",
     "provenanceFallback": "Загальні пропозиції, не створені для цієї відповіді",
     "chipAriaLabel": "Заповнити чернетку: {{text}}",
-    "fallback": { "summarize": "Підсумуй це", "explainSimply": "Поясни простіше", "concreteExample": "Наведи конкретний приклад" }
+    "fallback": {
+      "summarize": "Підсумуй це",
+      "explainSimply": "Поясни простіше",
+      "concreteExample": "Наведи конкретний приклад"
+    }
   },
   "welcome": {
     "title": "Привіт, які плани на сьогодні?",

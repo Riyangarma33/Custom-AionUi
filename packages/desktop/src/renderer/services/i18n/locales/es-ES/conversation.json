@@ -10,7 +10,11 @@
     "actionCancel": "Cancelar",
     "provenanceFallback": "Sugerencias generales, no generadas para esta respuesta",
     "chipAriaLabel": "Rellenar el borrador con: {{text}}",
-    "fallback": { "summarize": "Resume esto", "explainSimply": "Explícalo de forma más sencilla", "concreteExample": "Da un ejemplo concreto" }
+    "fallback": {
+      "summarize": "Resume esto",
+      "explainSimply": "Explícalo de forma más sencilla",
+      "concreteExample": "Da un ejemplo concreto"
+    }
   },
   "welcome": {
     "title": "Hola, ¿qué tienes planeado hoy?",

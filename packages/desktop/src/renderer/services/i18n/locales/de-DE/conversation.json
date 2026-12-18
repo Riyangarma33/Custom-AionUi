@@ -10,7 +10,11 @@
     "actionCancel": "Abbrechen",
     "provenanceFallback": "Allgemeine Vorschläge, nicht für diese Antwort generiert",
     "chipAriaLabel": "Entwurf ausfüllen mit: {{text}}",
-    "fallback": { "summarize": "Fasse das zusammen", "explainSimply": "Erkläre es einfacher", "concreteExample": "Gib ein konkretes Beispiel" }
+    "fallback": {
+      "summarize": "Fasse das zusammen",
+      "explainSimply": "Erkläre es einfacher",
+      "concreteExample": "Gib ein konkretes Beispiel"
+    }
   },
   "welcome": {
     "title": "Hallo, was hast du heute vor?",

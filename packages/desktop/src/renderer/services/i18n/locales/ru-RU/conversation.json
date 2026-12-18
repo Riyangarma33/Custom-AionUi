@@ -10,7 +10,11 @@
     "actionCancel": "Отмена",
     "provenanceFallback": "Общие предложения, не сгенерированные для этого ответа",
     "chipAriaLabel": "Заполнить черновик: {{text}}",
-    "fallback": { "summarize": "Кратко изложи это", "explainSimply": "Объясни проще", "concreteExample": "Приведи конкретный пример" }
+    "fallback": {
+      "summarize": "Кратко изложи это",
+      "explainSimply": "Объясни проще",
+      "concreteExample": "Приведи конкретный пример"
+    }
   },
   "welcome": {
     "title": "Привет! Каковы ваши планы на сегодня?",

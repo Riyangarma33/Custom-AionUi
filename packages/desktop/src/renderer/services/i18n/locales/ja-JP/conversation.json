@@ -10,7 +10,11 @@
     "actionCancel": "キャンセル",
     "provenanceFallback": "この回答向けに生成されたものではない一般的な候補",
     "chipAriaLabel": "下書きに入力：{{text}}",
-    "fallback": { "summarize": "これを要約して", "explainSimply": "もっと簡単に説明して", "concreteExample": "具体例を挙げて" }
+    "fallback": {
+      "summarize": "これを要約して",
+      "explainSimply": "もっと簡単に説明して",
+      "concreteExample": "具体例を挙げて"
+    }
   },
   "welcome": {
     "title": "Hi、今日の予定は何ですか？",

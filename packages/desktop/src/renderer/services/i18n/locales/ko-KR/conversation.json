@@ -10,7 +10,11 @@
     "actionCancel": "취소",
     "provenanceFallback": "이 답변에 맞춰 생성되지 않은 일반 추천",
     "chipAriaLabel": "초안에 입력: {{text}}",
-    "fallback": { "summarize": "이 내용을 요약해 줘", "explainSimply": "더 쉽게 설명해 줘", "concreteExample": "구체적인 예를 들어 줘" }
+    "fallback": {
+      "summarize": "이 내용을 요약해 줘",
+      "explainSimply": "더 쉽게 설명해 줘",
+      "concreteExample": "구체적인 예를 들어 줘"
+    }
   },
   "welcome": {
     "title": "안녕하세요, 오늘의 계획은 무엇인가요?",

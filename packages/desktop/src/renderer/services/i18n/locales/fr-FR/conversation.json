@@ -10,7 +10,11 @@
     "actionCancel": "Annuler",
     "provenanceFallback": "Suggestions générales, non générées pour cette réponse",
     "chipAriaLabel": "Remplir le brouillon avec : {{text}}",
-    "fallback": { "summarize": "Résume ceci", "explainSimply": "Explique plus simplement", "concreteExample": "Donne un exemple concret" }
+    "fallback": {
+      "summarize": "Résume ceci",
+      "explainSimply": "Explique plus simplement",
+      "concreteExample": "Donne un exemple concret"
+    }
   },
   "welcome": {
     "title": "Bonjour, quel est votre plan pour aujourd'hui ?",

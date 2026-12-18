@@ -10,7 +10,11 @@
     "actionCancel": "İptal",
     "provenanceFallback": "Bu yanıt için üretilmemiş genel öneriler",
     "chipAriaLabel": "Taslağı şununla doldur: {{text}}",
-    "fallback": { "summarize": "Bunu özetle", "explainSimply": "Daha basit açıkla", "concreteExample": "Somut bir örnek ver" }
+    "fallback": {
+      "summarize": "Bunu özetle",
+      "explainSimply": "Daha basit açıkla",
+      "concreteExample": "Somut bir örnek ver"
+    }
   },
   "welcome": {
     "title": "Merhaba, bugünkü planın nedir?",

@@ -10,7 +10,11 @@
     "actionCancel": "Cancelar",
     "provenanceFallback": "Sugestões gerais, não geradas para esta resposta",
     "chipAriaLabel": "Preencher rascunho com: {{text}}",
-    "fallback": { "summarize": "Resuma isto", "explainSimply": "Explique de forma mais simples", "concreteExample": "Dê um exemplo concreto" }
+    "fallback": {
+      "summarize": "Resuma isto",
+      "explainSimply": "Explique de forma mais simples",
+      "concreteExample": "Dê um exemplo concreto"
+    }
   },
   "welcome": {
     "title": "Olá, qual é o seu plano para hoje?",

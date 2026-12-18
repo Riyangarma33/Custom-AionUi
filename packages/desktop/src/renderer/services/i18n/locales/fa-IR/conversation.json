@@ -10,7 +10,11 @@
     "actionCancel": "لغو",
     "provenanceFallback": "پیشنهادهای عمومی که برای این پاسخ تولید نشده‌اند",
     "chipAriaLabel": "پر کردن پیش‌نویس با: {{text}}",
-    "fallback": { "summarize": "این را خلاصه کن", "explainSimply": "ساده‌تر توضیح بده", "concreteExample": "یک مثال مشخص بزن" }
+    "fallback": {
+      "summarize": "این را خلاصه کن",
+      "explainSimply": "ساده‌تر توضیح بده",
+      "concreteExample": "یک مثال مشخص بزن"
+    }
   },
   "welcome": {
     "title": "سلام، برنامه‌تان برای امروز چیست؟",
