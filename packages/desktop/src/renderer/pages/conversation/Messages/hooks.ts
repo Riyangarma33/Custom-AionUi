@@ -386,17 +386,28 @@ export function composeMessageWithIndex(
 
   // agent_status / tips and other msg_id-based messages:
   // replace the existing item in place instead of appending duplicates.
-  if (message.msg_id) {
+  //
+  // A plain `tips` frame (no `supersedes_key`, handled above) can legitimately
+  // share its msg_id with the turn's streamed text answer — e.g. a cache-miss
+  // notice attached to the same turn. msgIdIndex only keeps the LAST index seen
+  // for a given msg_id, so by the time the tip arrives that slot points at the
+  // in-progress text row. Without this guard the tip overwrites that row in
+  // place and the answer visually disappears until a reload re-reads both rows
+  // from their separate DB records. Only let this branch replace a row of the
+  // SAME type the incoming message is; everything else must append its own row.
+  if (message.msg_id && message.type !== 'tips') {
     const existingIdx = index.msgIdIndex.get(message.msg_id);
     if (existingIdx !== undefined && existingIdx < list.length) {
       const existingMsg = list[existingIdx];
-      const newList = list.slice();
-      newList[existingIdx] = {
-        ...existingMsg,
-        ...message,
-        content: message.content,
-      } as TMessage;
-      return newList;
+      if (existingMsg.type === message.type) {
+        const newList = list.slice();
+        newList[existingIdx] = {
+          ...existingMsg,
+          ...message,
+          content: message.content,
+        } as TMessage;
+        return newList;
+      }
     }
   }
 

@@ -80,6 +80,41 @@ describe('codex retry tip live merge', () => {
 
     expect(list.filter((message) => message.type === 'tips')).toHaveLength(2);
   });
+
+  /**
+   * Regression for "Live assistant reply disappears until refresh": a plain
+   * cache-miss tip (e.g. `TtlExpiry`) carries no `supersedes_key` and shares
+   * its msg_id with the turn's streamed answer. The generic msg_id-keyed
+   * replace branch in composeMessageWithIndex used to treat that shared id as
+   * "update the existing row", overwriting the text row with the tip in
+   * place — the answer vanished from the live view until a reload re-read
+   * both rows from their separate DB records.
+   */
+  it('keeps a plain cache-miss tip from overwriting the streamed answer sharing its msg_id', () => {
+    const plainTip = (): IResponseMessage =>
+      ({
+        type: 'tips',
+        msg_id: TURN_MSG_ID,
+        conversation_id: 'conv-1',
+        data: {
+          content: 'Cache full miss: TtlExpiry',
+          type: 'info',
+        },
+      }) as unknown as IResponseMessage;
+
+    const list = replay([textFrame('The answer to your question is 42.'), plainTip()]);
+
+    const texts = list.filter((message) => message.type === 'text');
+    const tips = list.filter((message) => message.type === 'tips');
+    expect(texts).toHaveLength(1);
+    expect(tips).toHaveLength(1);
+    expect((texts[0] as TMessage & { content: { content: string } }).content.content).toContain(
+      'The answer to your question is 42.'
+    );
+    // Order matters: the answer must still render before the notice, not be
+    // replaced by it.
+    expect(list.indexOf(texts[0])).toBeLessThan(list.indexOf(tips[0]));
+  });
 });
 
 /**
