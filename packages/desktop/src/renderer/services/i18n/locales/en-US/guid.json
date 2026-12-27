@@ -13,5 +13,15 @@
     "specifyWorkspace": "Select project folder",
     "searchPlaceholder": "Search projects…",
     "noProject": "No Project"
+  },
+  "workspaceSkills": {
+    "foundCount": "Workspace skills · {{total}} found",
+    "enabledCount": "Workspace skills · {{enabled}} of {{total}} enabled",
+    "offHint": "Off for this conversation.",
+    "checkedHint": "Only checked workspace skills are available to the agent from the first message.",
+    "enableAll": "Enable workspace skills",
+    "review": "Review skills",
+    "turnAllOff": "Turn all off",
+    "selectionStale": "The workspace skills changed. Review the updated list and send again."
   }
 }

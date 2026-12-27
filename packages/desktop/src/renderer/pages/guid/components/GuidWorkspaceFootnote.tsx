@@ -93,11 +93,11 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
     const el = triggerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    // position above the trigger, aligned to left edge
+    // Open below the selector, which sits above the prompt.
     setDropdownStyle({
       position: 'fixed',
       left: rect.left,
-      bottom: window.innerHeight - rect.top + 6,
+      top: rect.bottom + 6,
       minWidth: 230,
       zIndex: 9999,
     });

@@ -31,5 +31,15 @@
     "statusTesting": "Latenz wird gemessen...",
     "statusUnreachable": "Nicht erreichbar",
     "statusAvailable": "Verfügbar"
+  },
+  "workspaceSkills": {
+    "foundCount": "Arbeitsbereichsfähigkeiten · {{total}} gefunden",
+    "enabledCount": "Arbeitsbereichsfähigkeiten · {{enabled}} von {{total}} aktiviert",
+    "offHint": "Für diese Unterhaltung deaktiviert.",
+    "checkedHint": "Ab der ersten Nachricht kann der Agent nur die ausgewählten Arbeitsbereichsfähigkeiten verwenden.",
+    "enableAll": "Arbeitsbereichsfähigkeiten aktivieren",
+    "review": "Fähigkeiten prüfen",
+    "turnAllOff": "Alle deaktivieren",
+    "selectionStale": "Die Arbeitsbereichsfähigkeiten haben sich geändert. Prüfe die aktualisierte Liste und sende die Nachricht erneut."
   }
 }

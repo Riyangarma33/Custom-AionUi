@@ -8,6 +8,7 @@ import { act, renderHook } from '@testing-library/react';
 import { Message } from '@arco-design/web-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IMcpServer } from '@/common/config/storage';
+import { BackendHttpError } from '@/common/adapter/httpBridge';
 import { emitter } from '@/renderer/utils/emitter';
 import { useGuidSend, type GuidSendDeps } from '@/renderer/pages/guid/hooks/useGuidSend';
 
@@ -110,6 +111,52 @@ describe('useGuidSend', () => {
       await result.current.handleSend();
     });
     expect(createConversationInvokeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the draft and asks for review when the checked catalog is stale', async () => {
+    const deps = createDeps();
+    deps.dir = '/project';
+    deps.selectedWorkspaceSkillNames = ['removed'];
+    deps.onWorkspaceSkillsChanged = vi.fn();
+    createConversationInvokeMock.mockRejectedValueOnce(
+      new BackendHttpError({
+        method: 'POST',
+        path: '/api/conversations',
+        status: 409,
+        body: { code: 'WORKSPACE_SKILL_SELECTION_STALE', error: 'Review the workspace skills' },
+      })
+    );
+    const { result } = renderHook(() => useGuidSend(deps));
+    await act(async () => result.current.sendMessageHandler());
+    expect(deps.onWorkspaceSkillsChanged).toHaveBeenCalledOnce();
+    expect(Message.warning).toHaveBeenCalledWith('guid.workspaceSkills.selectionStale');
+    expect(deps.setInput).not.toHaveBeenCalled();
+    expect(deps.setDir).not.toHaveBeenCalled();
+    expect(deps.navigate).not.toHaveBeenCalled();
+  });
+
+  describe.each(['aionrs', 'claude'])('workspace skill payload (%s)', (backend) => {
+    it.each([
+      ['/project', ['project-skill'], ['project-skill']],
+      ['/project', [], undefined],
+      ['', ['project-skill'], undefined],
+    ] as const)('sends only checked names for %j with %j', async (dir, checked, expected) => {
+      const deps = createDeps();
+      deps.dir = dir;
+      deps.selectedAssistantBackend = backend;
+      deps.current_model = { use_model: 'test' } as never;
+      deps.selectedWorkspaceSkillNames = checked;
+      deps.guidEnabledSkills = ['assistant-skill'];
+      deps.guidDisabledBuiltinSkills = ['builtin-skill'];
+      const { result } = renderHook(() => useGuidSend(deps));
+      await act(async () => result.current.handleSend());
+      const payload = createConversationInvokeMock.mock.calls[0][0];
+      expect(payload.extra.selected_workspace_skill_names).toEqual(expected);
+      expect(payload.assistant.conversation_overrides).toMatchObject({
+        skill_ids: ['assistant-skill'],
+        disabled_builtin_skill_ids: ['builtin-skill'],
+      });
+    });
   });
 
   describe.each(['aionrs', 'claude'])('folder creation (%s)', (backend) => {

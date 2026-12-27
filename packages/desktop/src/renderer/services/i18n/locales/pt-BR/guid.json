@@ -13,5 +13,15 @@
     "specifyWorkspace": "Selecionar pasta do projeto",
     "searchPlaceholder": "Procurar projetos…",
     "noProject": "Nenhum Projeto"
+  },
+  "workspaceSkills": {
+    "foundCount": "Habilidades do espaço de trabalho · {{total}} no total",
+    "enabledCount": "Habilidades do espaço de trabalho · {{enabled}} de {{total}} ativadas",
+    "offHint": "Desativadas nesta conversa.",
+    "checkedHint": "Desde a primeira mensagem, o agente só pode usar as habilidades do espaço de trabalho marcadas.",
+    "enableAll": "Ativar habilidades do espaço de trabalho",
+    "review": "Revisar habilidades",
+    "turnAllOff": "Desativar todas",
+    "selectionStale": "As habilidades do espaço de trabalho mudaram. Revise a lista atualizada e envie novamente."
   }
 }

@@ -13,5 +13,15 @@
     "specifyWorkspace": "選擇專案資料夾",
     "searchPlaceholder": "搜尋專案…",
     "noProject": "不使用專案"
+  },
+  "workspaceSkills": {
+    "foundCount": "工作區技能 · 找到 {{total}} 項",
+    "enabledCount": "工作區技能 · 已啟用 {{enabled}} / {{total}} 項",
+    "offHint": "此對話尚未啟用工作區技能。",
+    "checkedHint": "從第一則訊息起，助理只能使用勾選的工作區技能。",
+    "enableAll": "啟用工作區技能",
+    "review": "檢視技能",
+    "turnAllOff": "全部關閉",
+    "selectionStale": "工作區技能已變更。請檢視更新後的清單並重新傳送。"
   }
 }

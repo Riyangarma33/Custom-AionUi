@@ -43,6 +43,7 @@ type GuidInputCardProps = {
 
   // Workspace
   workspaceDir: string;
+  workspaceSkills?: React.ReactNode;
   destinationFolderName?: string;
   onSelectWorkspace: (dir: string) => void;
   onClearWorkspace: () => void;
@@ -68,6 +69,7 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
   actionRow,
   slashCommandMenu,
   workspaceDir,
+  workspaceSkills,
   destinationFolderName,
   onSelectWorkspace,
   onClearWorkspace,
@@ -116,6 +118,12 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
       }}
       {...dragHandlers}
     >
+      <GuidWorkspaceFootnote
+        workspaceDir={workspaceDir}
+        destinationFolderName={destinationFolderName}
+        onSelectWorkspace={onSelectWorkspace}
+        onClearWorkspace={onClearWorkspace}
+      />
       {/* inner white card — narrower than outer wrap */}
       <div
         className={`${styles.guidInputInner} relative p-12px flex flex-col bg-dialog-fill-0`}
@@ -125,6 +133,7 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
           boxShadow: isInputActive && !isFileDragging ? activeShadow : 'none',
         }}
       >
+        {workspaceSkills}
         <Input.TextArea
           ref={inputRef}
           autoSize={textareaAutoSize}
@@ -152,12 +161,6 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
         {actionRow}
         {slashCommandMenu && <div className='absolute start-0 end-0 top-[calc(100%+4px)] z-70'>{slashCommandMenu}</div>}
       </div>
-      <GuidWorkspaceFootnote
-        workspaceDir={workspaceDir}
-        destinationFolderName={destinationFolderName}
-        onSelectWorkspace={onSelectWorkspace}
-        onClearWorkspace={onClearWorkspace}
-      />
     </div>
   );
 };

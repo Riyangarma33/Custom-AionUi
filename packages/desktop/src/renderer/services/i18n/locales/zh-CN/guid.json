@@ -13,5 +13,15 @@
     "specifyWorkspace": "选择项目文件夹",
     "searchPlaceholder": "搜索项目…",
     "noProject": "不使用项目"
+  },
+  "workspaceSkills": {
+    "foundCount": "工作区技能 · 找到 {{total}} 项",
+    "enabledCount": "工作区技能 · 已启用 {{enabled}} / {{total}} 项",
+    "offHint": "此对话尚未启用工作区技能。",
+    "checkedHint": "从第一条消息起，助手只能使用勾选的工作区技能。",
+    "enableAll": "启用工作区技能",
+    "review": "查看技能",
+    "turnAllOff": "全部关闭",
+    "selectionStale": "工作区技能已变更。请查看更新后的列表并重新发送。"
   }
 }

@@ -13,5 +13,15 @@
     "specifyWorkspace": "Sélectionnez le dossier du projet",
     "searchPlaceholder": "Rechercher des projets…",
     "noProject": "Aucun projet"
+  },
+  "workspaceSkills": {
+    "foundCount": "Compétences de l’espace de travail · {{total}} au total",
+    "enabledCount": "Compétences de l’espace de travail · {{enabled}} sur {{total}} activées",
+    "offHint": "Désactivées pour cette conversation.",
+    "checkedHint": "Dès le premier message, l’agent ne peut utiliser que les compétences cochées de l’espace de travail.",
+    "enableAll": "Activer les compétences de l’espace de travail",
+    "review": "Passer en revue les compétences",
+    "turnAllOff": "Tout désactiver",
+    "selectionStale": "Les compétences de l’espace de travail ont changé. Vérifiez la liste mise à jour et renvoyez le message."
   }
 }

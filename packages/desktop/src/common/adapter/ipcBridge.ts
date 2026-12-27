@@ -1917,6 +1917,8 @@ export interface ICreateConversationParams {
   extra: {
     workspace?: string;
     custom_workspace?: boolean;
+    /** Create-only snapshot of checked workspace skill names. */
+    selected_workspace_skill_names?: string[];
     default_files?: string[];
     cli_path?: string;
     gateway?: {

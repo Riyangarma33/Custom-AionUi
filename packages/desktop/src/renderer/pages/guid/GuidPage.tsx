@@ -20,6 +20,8 @@ import SlashCommandMenu, { type SlashCommandMenuItem } from '@/renderer/componen
 import AssistantSelectionArea from './components/AssistantSelectionArea';
 import GuidActionRow from './components/GuidActionRow';
 import GuidInputCard from './components/GuidInputCard';
+import GuidWorkspaceSkills from './components/GuidWorkspaceSkills';
+import { useGuidWorkspaceSkills, type GuidSkill } from './hooks/useGuidWorkspaceSkills';
 import GuidModelSelector from './components/GuidModelSelector';
 import QuickActionButtons from './components/QuickActionButtons';
 import FeedbackReportModal from '@/renderer/components/settings/SettingsModal/contents/FeedbackReportModal';
@@ -95,32 +97,35 @@ const GuidPage: React.FC = () => {
   // Skill metadata comes from the database-backed catalog. Built-in auto-inject
   // skills default checked; the rest are opt-in per conversation or pre-checked
   // by assistant defaults.
-  const [allSkills, setAllSkills] = useState<
-    Array<{ name: string; description: string; isAuto: boolean; source?: string }>
-  >([]);
+  const [allSkills, setAllSkills] = useState<GuidSkill[]>([]);
+  const workspaceSkills = useGuidWorkspaceSkills(guidInput.dir);
   const [guidDisabledBuiltinSkills, setGuidDisabledBuiltinSkills] = useState<string[] | undefined>(undefined);
   const [guidEnabledSkills, setGuidEnabledSkills] = useState<string[] | undefined>(undefined);
   const [availableMcpServers, setAvailableMcpServers] = useState<IMcpServer[]>([]);
   const [guidSelectedMcpServerIds, setGuidSelectedMcpServerIds] = useState<string[] | undefined>(undefined);
 
-  const guidWorkspaceDir = guidInput.dir;
   useEffect(() => {
-    setGuidEnabledSkills(undefined);
-    const ws = guidWorkspaceDir ? { workspace: guidWorkspaceDir } : undefined;
-    ipcBridge.fs.listAvailableSkills
-      .invoke(ws)
-      .then((availableSkills) => {
+    let active = true;
+    void ipcBridge.fs.listAvailableSkills.invoke(undefined).then(
+      (catalog) => {
+        if (!active) return;
         setAllSkills(
-          availableSkills.map((s) => ({
-            name: s.name,
-            description: s.description,
-            isAuto: s.source === 'builtin' && s.is_auto_inject,
-            source: s.source,
-          }))
+          catalog
+            .filter((skill) => skill.source !== 'workspace')
+            .map((skill) => ({
+              name: skill.name,
+              description: skill.description,
+              isAuto: skill.source === 'builtin' && skill.is_auto_inject,
+              source: skill.source,
+            }))
         );
-      })
-      .catch(() => setAllSkills([]));
-  }, [guidWorkspaceDir]);
+      },
+      () => {}
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     void ensureBackendMcpCatalog()
@@ -191,20 +196,25 @@ const GuidPage: React.FC = () => {
     );
     const enabledSkillSet = new Set(guidEnabledSkills ?? resolvedAssistantDefaults.skillIds);
 
-    return allSkills
-      .filter((skill) => (skill.isAuto ? !disabledBuiltinSkillSet.has(skill.name) : enabledSkillSet.has(skill.name)))
+    const globalSkills = allSkills
+      .filter((skill) => enabledSkillSet.has(skill.name) || (skill.isAuto && !disabledBuiltinSkillSet.has(skill.name)))
       .map((skill) => skill.name);
+    return [...new Set([...globalSkills, ...workspaceSkills.selected])];
   }, [
     allSkills,
+    workspaceSkills.selected,
     guidDisabledBuiltinSkills,
     guidEnabledSkills,
     resolvedAssistantDefaults.disabledBuiltinSkillIds,
     resolvedAssistantDefaults.skillIds,
   ]);
-  const skillDescriptionByName = useMemo(
-    () => new Map(allSkills.map((skill) => [skill.name, skill.description])),
-    [allSkills]
-  );
+  const skillDescriptionByName = useMemo(() => {
+    const descriptions = new Map(allSkills.map((skill) => [skill.name, skill.description]));
+    for (const skill of workspaceSkills.skills) {
+      if (workspaceSkills.selected.includes(skill.name)) descriptions.set(skill.name, skill.description);
+    }
+    return descriptions;
+  }, [allSkills, workspaceSkills.skills, workspaceSkills.selected]);
   const guidBuiltinSlashCommands = useMemo<SlashCommandItem[]>(
     () => [
       {
@@ -283,7 +293,7 @@ const GuidPage: React.FC = () => {
     isNavigationCurrent: () => (window.history.state?.key ?? 'default') === location.key,
     setDir: guidInput.setDir,
     setLoading: guidInput.setLoading,
-    loading: guidInput.loading,
+    loading: guidInput.loading || workspaceSkills.refreshing,
 
     // Agent state
     selectedAssistantId: agentSelection.selectedAssistantId,
@@ -295,6 +305,8 @@ const GuidPage: React.FC = () => {
 
     guidDisabledBuiltinSkills,
     guidEnabledSkills,
+    selectedWorkspaceSkillNames: workspaceSkills.selected,
+    onWorkspaceSkillsChanged: workspaceSkills.refreshForReview,
     assistantDefaultSkillIds: resolvedAssistantDefaults.skillIds,
     assistantDefaultDisabledBuiltinSkillIds: resolvedAssistantDefaults.disabledBuiltinSkillIds,
     availableMcpServers,
@@ -742,6 +754,9 @@ const GuidPage: React.FC = () => {
             actionRow={actionRowNode}
             slashCommandMenu={slashCommandMenuNode}
             workspaceDir={guidInput.dir}
+            workspaceSkills={
+              <GuidWorkspaceSkills state={workspaceSkills} disabled={guidInput.loading || workspaceSkills.refreshing} />
+            }
             destinationFolderName={destinationFolder?.name}
             onSelectWorkspace={(dir) => guidInput.setDir(dir)}
             onClearWorkspace={() => guidInput.setDir('')}

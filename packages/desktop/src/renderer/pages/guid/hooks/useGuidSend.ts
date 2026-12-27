@@ -5,6 +5,7 @@
  */
 
 import { ipcBridge } from '@/common';
+import { isBackendHttpError } from '@/common/adapter/httpBridge';
 import type { ConversationFolder } from '@/common/config/clientSettings';
 import { resolveGuidFolder } from '../utils/folderIntent';
 import { type ChatFileRef, chatFileRefPath } from '@/common/types/chatFile';
@@ -44,6 +45,8 @@ export type GuidSendDeps = {
 
   guidDisabledBuiltinSkills: string[] | undefined;
   guidEnabledSkills: string[] | undefined;
+  selectedWorkspaceSkillNames?: readonly string[];
+  onWorkspaceSkillsChanged?: () => void;
   assistantDefaultSkillIds?: string[];
   assistantDefaultDisabledBuiltinSkillIds?: string[];
   availableMcpServers: IMcpServer[];
@@ -93,6 +96,8 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     current_model,
     guidDisabledBuiltinSkills,
     guidEnabledSkills,
+    selectedWorkspaceSkillNames,
+    onWorkspaceSkillsChanged,
     assistantDefaultSkillIds,
     assistantDefaultDisabledBuiltinSkillIds,
     availableMcpServers,
@@ -116,6 +121,10 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
 
     const isCustomWorkspace = !!dir;
     const finalWorkspace = dir || '';
+    const workspaceSelection =
+      isCustomWorkspace && selectedWorkspaceSkillNames?.length
+        ? { selected_workspace_skill_names: [...selectedWorkspaceSkillNames] }
+        : {};
     const folder = resolveGuidFolder(folderIntent, finalWorkspace, folders);
     const groupId = folder?.group_id;
 
@@ -199,6 +208,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
           extra: {
             default_files: files.map(chatFileRefPath),
             workspace: finalWorkspace,
+            ...workspaceSelection,
             ...(groupId ? { group_id: groupId } : {}),
             custom_workspace: isCustomWorkspace,
             selected_mcp_server_ids: selectedUserMcpServerIdsToSend,
@@ -257,6 +267,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
         },
         extra: {
           workspace: finalWorkspace,
+          ...workspaceSelection,
           ...(groupId ? { group_id: groupId } : {}),
           custom_workspace: isCustomWorkspace,
           default_files: files.map(chatFileRefPath),
@@ -318,6 +329,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     current_model,
     guidDisabledBuiltinSkills,
     guidEnabledSkills,
+    selectedWorkspaceSkillNames,
     assistantDefaultSkillIds,
     assistantDefaultDisabledBuiltinSkillIds,
     availableMcpServers,
@@ -346,7 +358,12 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
       })
       .catch((error) => {
         console.error('Failed to send message:', error);
-        Message.error(getConversationCreateErrorMessage(error, t));
+        if (isBackendHttpError(error) && error.code === 'WORKSPACE_SKILL_SELECTION_STALE') {
+          onWorkspaceSkillsChanged?.();
+          Message.warning(t('guid.workspaceSkills.selectionStale'));
+        } else {
+          Message.error(getConversationCreateErrorMessage(error, t));
+        }
       })
       .finally(() => {
         sendingRef.current = false;
@@ -364,6 +381,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     setMentionActiveIndex,
     setFiles,
     setDir,
+    onWorkspaceSkillsChanged,
     t,
   ]);
 

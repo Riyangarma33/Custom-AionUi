@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LayoutContext } from '@/renderer/hooks/context/LayoutContext';
@@ -12,6 +12,8 @@ import { LayoutContext } from '@/renderer/hooks/context/LayoutContext';
 vi.mock('@/renderer/hooks/context/ConversationHistoryContext', () => ({
   useConversationHistoryContext: () => ({ conversationFolders: { folders: [] } }),
 }));
+
+const skillCatalogMock = vi.hoisted(() => vi.fn());
 
 const {
   modelSelectionMock,
@@ -144,7 +146,7 @@ vi.mock('react-router-dom', () => ({
 vi.mock('@/common', () => ({
   ipcBridge: {
     fs: {
-      listAvailableSkills: { invoke: vi.fn().mockResolvedValue([]) },
+      listAvailableSkills: { invoke: skillCatalogMock },
     },
   },
 }));
@@ -205,7 +207,12 @@ vi.mock('@/renderer/pages/guid/components/GuidActionRow', () => ({
 vi.mock('@/renderer/pages/guid/components/GuidInputCard', () => ({
   default: (props: Record<string, unknown>) => {
     capturedGuidInputCardProps.push(props);
-    return <div data-testid='guid-input-card'>{props.actionRow as React.ReactNode}</div>;
+    return (
+      <div data-testid='guid-input-card'>
+        {props.workspaceSkills as React.ReactNode}
+        {props.actionRow as React.ReactNode}
+      </div>
+    );
   },
 }));
 
@@ -306,6 +313,9 @@ const guidInputCardProps = {
 
 describe('GuidPage', () => {
   beforeEach(() => {
+    skillCatalogMock.mockReset().mockResolvedValue([]);
+    guidInputMock.dir = '';
+    guidInputMock.input = '';
     locationMock.state = null;
     locationMock.key = 'guid-location';
     navigateMock.mockReset();
@@ -350,6 +360,68 @@ describe('GuidPage', () => {
         deletable: false,
       },
     ];
+  });
+
+  it('keeps workspace skills off until checked and previews the same selection it sends', async () => {
+    guidInputMock.dir = '/project';
+    guidInputMock.input = '/';
+    skillCatalogMock.mockImplementation(async (request) =>
+      request
+        ? [
+            { name: 'project-alpha', description: 'Alpha skill', source: 'workspace' },
+            { name: 'project-beta', description: 'Beta skill', source: 'workspace' },
+          ]
+        : []
+    );
+    render(<GuidPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'guid.workspaceSkills.review' }));
+    const alpha = screen.getByRole<HTMLInputElement>('checkbox', { name: /project-alpha/ });
+    const beta = screen.getByRole<HTMLInputElement>('checkbox', { name: /project-beta/ });
+    expect(alpha.checked).toBe(false);
+    expect(beta.checked).toBe(false);
+    expect(capturedGuidSendDeps.at(-1)?.selectedWorkspaceSkillNames).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'guid.workspaceSkills.enableAll' }));
+    expect(alpha.checked && beta.checked).toBe(true);
+    fireEvent.click(beta);
+    expect(capturedGuidSendDeps.at(-1)?.selectedWorkspaceSkillNames).toEqual(['project-alpha']);
+    const menu = capturedGuidInputCardProps.at(-1)?.slashCommandMenu as React.ReactElement<{
+      items: Array<{ label: string }>;
+    }>;
+    expect(menu.props.items.map((item) => item.label)).toContain('/project-alpha');
+    expect(menu.props.items.map((item) => item.label)).not.toContain('/project-beta');
+
+    fireEvent.click(screen.getByRole('button', { name: 'guid.workspaceSkills.turnAllOff' }));
+    expect(alpha.checked || beta.checked).toBe(false);
+    expect(capturedGuidSendDeps.at(-1)?.selectedWorkspaceSkillNames).toEqual([]);
+  });
+
+  it('resets selection and ignores late catalog results after switching projects', async () => {
+    let resolveMiddle!: (catalog: unknown[]) => void;
+    const pending = new Promise<unknown[]>((resolve) => {
+      resolveMiddle = resolve;
+    });
+    skillCatalogMock.mockImplementation(async (request) => {
+      if (request?.workspace === '/middle') return pending;
+      if (!request) return [];
+      return [{ name: request.workspace.slice(1), description: '', source: 'workspace' }];
+    });
+    guidInputMock.dir = '/first';
+    const { rerender } = render(<GuidPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'guid.workspaceSkills.enableAll' }));
+    expect(capturedGuidSendDeps.at(-1)?.selectedWorkspaceSkillNames).toEqual(['first']);
+    guidInputMock.dir = '/middle';
+    rerender(<GuidPage />);
+    expect(capturedGuidSendDeps.at(-1)?.selectedWorkspaceSkillNames).toEqual([]);
+    guidInputMock.dir = '/last';
+    rerender(<GuidPage />);
+    await act(async () => resolveMiddle([{ name: 'stale', description: '', source: 'workspace' }]));
+    fireEvent.click(await screen.findByRole('button', { name: 'guid.workspaceSkills.review' }));
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /last/ }).checked).toBe(false);
+    expect(screen.queryByRole('checkbox', { name: /stale|first/ })).toBeNull();
+    guidInputMock.dir = '';
+    rerender(<GuidPage />);
+    expect(screen.queryByRole('region', { name: /workspaceSkills/ })).toBeNull();
   });
 
   it('keeps the existing replace contract for ordinary Guid prefills', () => {

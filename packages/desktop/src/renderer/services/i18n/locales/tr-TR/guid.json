@@ -13,5 +13,15 @@
     "specifyWorkspace": "Proje klasörü seç",
     "searchPlaceholder": "Proje ara…",
     "noProject": "Proje Yok"
+  },
+  "workspaceSkills": {
+    "foundCount": "Çalışma alanı becerileri · {{total}} bulundu",
+    "enabledCount": "Çalışma alanı becerileri · {{enabled}} / {{total}} etkin",
+    "offHint": "Bu konuşma için kapalı.",
+    "checkedHint": "Ajan ilk mesajdan itibaren yalnızca işaretli çalışma alanı becerilerini kullanabilir.",
+    "enableAll": "Çalışma alanı becerilerini etkinleştir",
+    "review": "Becerileri incele",
+    "turnAllOff": "Tümünü kapat",
+    "selectionStale": "Çalışma alanı becerileri değişti. Güncel listeyi inceleyip tekrar gönderin."
   }
 }

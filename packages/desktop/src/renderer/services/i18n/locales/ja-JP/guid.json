@@ -13,5 +13,15 @@
     "specifyWorkspace": "プロジェクトフォルダを選択",
     "searchPlaceholder": "プロジェクトを検索…",
     "noProject": "プロジェクトなし"
+  },
+  "workspaceSkills": {
+    "foundCount": "ワークスペースのスキル · {{total}} 件検出",
+    "enabledCount": "ワークスペースのスキル · {{total}} 件中 {{enabled}} 件が有効",
+    "offHint": "この会話では無効です。",
+    "checkedHint": "最初のメッセージから、エージェントは選択したワークスペースのスキルだけを使用できます。",
+    "enableAll": "ワークスペースのスキルを有効化",
+    "review": "スキルを確認",
+    "turnAllOff": "すべて無効化",
+    "selectionStale": "ワークスペースのスキルが変更されました。更新された一覧を確認して、再度送信してください。"
   }
 }
