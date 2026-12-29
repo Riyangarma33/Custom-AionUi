@@ -97,12 +97,12 @@ export const useConversationRuntimeView = (conversation_id: string): UseConversa
         }
         const runtime = getRuntimeOrNull(conversation?.runtime);
         flushRuntimeViewLogs(hydrateSucceeded(conversation_id, runtime));
-        // Reconcile the sidebar spinner against authoritative runtime state:
-        // a missed WS frame (window reload/reconnect race) can otherwise
-        // leave the row dark even though the runtime is still processing.
+        // Reconcile from the guarded store, not the raw HTTP snapshot: a fast
+        // turn can complete over WS before this response body is consumed.
         if (runtime) {
-          reconcileGeneratingFromRuntime(conversation_id, runtime.is_processing === true);
-          reconcileWaitingConfirmationFromRuntime(conversation_id, runtime.pending_confirmations ?? 0);
+          const acceptedView = getConversationRuntimeViewSnapshot(conversation_id);
+          reconcileGeneratingFromRuntime(conversation_id, acceptedView.isProcessing);
+          reconcileWaitingConfirmationFromRuntime(conversation_id, acceptedView.pendingConfirmations);
         }
       })
       .catch((error: unknown) => {
@@ -156,7 +156,9 @@ export const useConversationRuntimeView = (conversation_id: string): UseConversa
   const markSendAccepted = useCallback(
     (turn_id: string, runtime: TConversationRuntimeSummary, msg_id?: string) => {
       flushRuntimeViewLogs(localSendAccepted(conversation_id, turn_id, runtime, msg_id));
-      reconcileGeneratingFromRuntime(conversation_id, runtime.is_processing === true);
+      // localSendAccepted rejects summaries for already-completed turns. Keep
+      // the sidebar on that same decision instead of reviving a stale spinner.
+      reconcileGeneratingFromRuntime(conversation_id, getConversationRuntimeViewSnapshot(conversation_id).isProcessing);
     },
     [conversation_id]
   );
