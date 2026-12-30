@@ -150,6 +150,19 @@ describe('suggestion draft interactions', () => {
     expect(screen.queryByTestId('suggestion-chips')).toBeNull();
     expect(mocks.read).not.toHaveBeenCalled();
   });
+  it.each([false, true])('restores the same answer chips after an informational turn (mobile=%s)', async (isMobile) => {
+    const view = render(<SuggestionChips conversation_id='c' isMobile={isMobile} />);
+    await screen.findByText(value.choices[0]);
+    mocks.runtime.mockReturnValue({ isProcessing: true });
+    view.rerender(<SuggestionChips conversation_id='c' isMobile={isMobile} />);
+    expect(screen.queryByTestId('suggestion-chips')).toBeNull();
+    mocks.runtime.mockReturnValue({ isProcessing: false });
+    view.rerender(<SuggestionChips conversation_id='c' isMobile={isMobile} />);
+    await screen.findByText(value.choices[0]);
+    expect(mocks.read).toHaveBeenCalledTimes(2);
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(mocks.prefill).not.toHaveBeenCalled();
+  });
   it('automatic generation shows loading without default chips or a second request', async () => {
     mocks.read.mockResolvedValue({
       ...value,
