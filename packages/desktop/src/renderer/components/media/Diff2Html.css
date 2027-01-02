@@ -1,3 +1,40 @@
+/* Shared layout for panel and inline diffs. Keep gutters in the same table
+ * rows as code: diff2html's absolute cells can escape ancestor scrollers.
+ * Gutters intentionally scroll with code (they are not sticky overlays). */
+.aion-diff-layout {
+  & .d2h-file-diff,
+  & .d2h-file-side-diff {
+    /* Each file (or side) owns horizontal scrolling; the renderer owns vertical
+     * scrolling. No out-of-flow cells may remain outside these boundaries. */
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  & .d2h-code-linenumber,
+  & .d2h-code-side-linenumber {
+    position: static;
+    display: table-cell;
+    vertical-align: top;
+    white-space: nowrap;
+    width: 1%;
+    min-width: 4em;
+  }
+
+  /* Unified diffs retain both old and new numbers, including deletion rows. */
+  & .d2h-code-linenumber {
+    min-width: 7.5em;
+  }
+
+  & .d2h-code-line,
+  & .d2h-code-side-line {
+    /* The gutter now occupies its own column; don't reserve its width again. */
+    display: block;
+    width: auto;
+    padding: 0 0.5em;
+  }
+}
+
 /* Diff2Html Dark Theme */
 .d2h-dark-color-scheme {
   /* File wrapper */

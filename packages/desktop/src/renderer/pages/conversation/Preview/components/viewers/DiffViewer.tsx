@@ -10,6 +10,7 @@ import { Checkbox } from '@arco-design/web-react';
 import classNames from 'classnames';
 import { html } from 'diff2html';
 import 'diff2html/bundles/css/diff2html.min.css';
+import '@/renderer/components/media/Diff2Html.css';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import SyntaxHighlighter from 'react-syntax-highlighter';
@@ -171,7 +172,7 @@ const DiffPreview: React.FC<DiffPreviewProps> = ({
         </div>
       )}
 
-      <div ref={containerRef} className='flex-1 overflow-auto p-16px'>
+      <div ref={containerRef} className='flex-1 min-h-0 min-w-0 overflow-auto p-16px'>
         {viewMode === 'source' ? (
           <SyntaxHighlighter
             style={currentTheme === 'dark' ? vs2015 : vs}
@@ -191,10 +192,9 @@ const DiffPreview: React.FC<DiffPreviewProps> = ({
         ) : (
           <div
             ref={diffContainerRef}
+            dir='ltr'
             className={classNames(
-              'w-full max-w-full min-w-0',
-              '![&_.line-num1]:hidden ![&_.line-num2]:w-30px',
-              '[&_td:first-child]:w-40px ![&_td:nth-child(2)>div]:ps-45px',
+              'aion-diff-layout w-full max-w-full min-w-0',
               '[&_div.d2h-file-wrapper]:rd-[0.3rem_0.3rem_0px_0px]',
               '[&_div.d2h-file-header]:items-center [&_div.d2h-file-header]:bg-bg-3',
               {
